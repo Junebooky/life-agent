@@ -4,7 +4,7 @@ Base: `booky/custom-me-shared-first`. The Editorial and typography-pilot branche
 
 ## Design decisions
 
-- The existing scale lives in shared typography tokens. Display, heading, section and title use 300. Body and supporting text use 400. Only explicit emphasis uses 500. Comparison metrics use tabular numerals, not heavier text.
+- The existing scale lives in shared typography tokens. Display, heading, section and title use 300. Body and supporting text use 400. Only explicit emphasis uses 500. Comparison metrics use tabular numerals, not heavier text. A 32/40 display role applies below 360px and prevents the Korean Agent question from leaving a final two-character line.
 - Fit Studio and Experience Log render the same record card. The record title, measurement rows, and actions have separate hierarchy. Fit uses the existing geometry and motion; the comparison figure keeps the 156-unit SVG frame pending the measured browser review below.
 - Home keeps its centered Orb and “Made for you.” Agent uses the same moving idle Orb; it does not imply AI analysis. Only supported navigation is shown. Tabs are unchanged.
 - Native iOS glass, Native Tabs, custom GlassMaterial layers, and preference providers remain unchanged. Primary actions retain Neutral Liquid Glass. Secondary, tertiary and destructive actions use shared, lower-emphasis controls. Embedded rows remove the extra surface without changing their destination.

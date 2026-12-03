@@ -1,4 +1,4 @@
-const type = { display: 38, heading: 25, section: 22, title: 18, metric: 28, body: 15, caption: 12, eyebrow: 11 } as const;
+const type = { display: 38, displayCompact: 32, heading: 25, section: 22, title: 18, metric: 28, body: 15, caption: 12, eyebrow: 11 } as const;
 const weight = { light: '300', regular: '400', medium: '500' } as const;
 
 export const tokens = {
@@ -9,6 +9,7 @@ export const tokens = {
   weight,
   typography: {
     display: { fontSize: type.display, lineHeight: 47, fontWeight: weight.light, letterSpacing: -1.35 },
+    displayCompact: { fontSize: type.displayCompact, lineHeight: 40, fontWeight: weight.light, letterSpacing: -1 },
     heading: { fontSize: type.heading, lineHeight: 33, fontWeight: weight.light, letterSpacing: -0.5 },
     section: { fontSize: type.section, lineHeight: 28, fontWeight: weight.light, letterSpacing: -0.55 },
     title: { fontSize: type.title, lineHeight: 25, fontWeight: weight.light },

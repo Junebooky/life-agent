@@ -11,7 +11,7 @@ export default function Agent() {
     router.push({ pathname: '/studios/[kind]', params: { kind } });
   }
   return <Screen>
-    <Header eyebrow="Life agent" title="무엇이 궁금하세요?" subtitle="어떤 비교가 필요한지 한 문장으로 적어보세요."/>
+    <Header eyebrow="Life agent" title="무엇이 궁금하세요?" subtitle="궁금한 점을 한 문장으로 적어보세요."/>
     <Card tone="frosted" style={s.hero}>
       <View testID="agent-orb-stage" style={s.orb} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <IntelligenceOrb active={pathname === '/agent'}/>

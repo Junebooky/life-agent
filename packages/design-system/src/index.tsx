@@ -42,9 +42,10 @@ function FrostedCard({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[s.card, s.frostedCard, opaque && s.opaqueCard, style]}>{children}</View>;
 }
 export function Header({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) {
+  const {width} = useWindowDimensions();
   return <View style={s.header}>
     <AppText variant="eyebrow">{eyebrow.toUpperCase()}</AppText>
-    <AppText heading variant="display">{title}</AppText>
+    <AppText heading variant={width < 360 ? 'displayCompact' : 'display'}>{title}</AppText>
     <AppText muted>{subtitle}</AppText>
   </View>;
 }

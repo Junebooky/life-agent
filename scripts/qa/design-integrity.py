@@ -39,6 +39,9 @@ with sync_playwright() as p:
             h = heading.bounding_box()
             assert h and h['x'] >= 0 and h['x'] + h['width'] <= width + 1, (width, route, h)
             if name == 'Agent':
+                if width == 320:
+                    expect(heading).to_have_css('font-size','32px')
+                    assert h['height'] <= 41, h
                 expect(page.get_by_test_id('agent-orb-stage').locator('svg')).to_be_visible()
                 field = page.get_by_label('질문', exact=True)
                 expect(field).to_be_visible()
