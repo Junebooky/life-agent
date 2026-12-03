@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { AppText, Card, ComparisonResultGraphic, Field, GlassButton, InsightCard, SectionHeading, SegmentedControl, tokens as t } from '@life/design-system';
+import { useId, useRef, useState } from 'react';
+import { Platform, StyleSheet, View, type TextInput } from 'react-native';
+import { AppText, Card, ComparisonResultGraphic, Field, GlassButton, SectionHeading, SegmentedControl, tokens as t } from '@life/design-system';
 import { nutritionFromLabel, type NutritionBasis, type NutritionComparison } from '@life/domain';
 
 type Draft = { name: string; packageGrams: string; proteinGrams: string; sugarGrams: string; priceWon: string; basis: NutritionBasis };
@@ -19,37 +19,55 @@ const metrics = [
   { value: 'proteinPer1000Won', label: '가격 대비', title: '1,000원당 단백질' },
 ] as const;
 type Metric = typeof metrics[number]['value'];
-const errors: Record<string, string> = {
-  name: '상품명을 입력해 주세요.',
-  packageGrams: '한 팩의 전체 중량을 g으로 입력해 주세요.',
-  labelGrams: '선택한 기준과 단백질·당류의 g 값을 확인해 주세요.',
-  priceWon: '한 팩 가격을 1원 이상 정수로 입력해 주세요.',
-};
+type InputKey = typeof fields[number]['key'];
+type Failure = { index: number; inputs: readonly InputKey[]; message: string };
+function explainError(error: unknown, item: Draft): Omit<Failure, 'index'> {
+  const grams = item.basis === '100g' ? '100g' : '한 팩 전체 중량';
+  switch (error instanceof Error ? error.message : '') {
+    case 'name': return { inputs: ['name'], message: '상품명을 입력해 주세요.' };
+    case 'packageGrams': return { inputs: ['packageGrams'], message: '전체 중량을 0보다 큰 g 값으로 입력해 주세요.' };
+    case 'priceWon': return { inputs: ['priceWon'], message: '가격을 1원 이상 정수로 입력해 주세요.' };
+    case 'proteinGrams': return { inputs: ['proteinGrams'], message: '단백질은 0 이상, ' + grams + ' 이하로 입력해 주세요.' };
+    case 'sugarGrams': return { inputs: ['sugarGrams'], message: '당류는 0 이상, ' + grams + ' 이하로 입력해 주세요.' };
+    default: return { inputs: ['proteinGrams', 'sugarGrams'], message: '단백질과 당류를 합하면 ' + grams + '을 넘을 수 없어요.' };
+  }
+}
 function number(text: string) { return /^\d+(?:\.\d{1,2})?$/.test(text.trim()) ? Number(text) : NaN; }
 
 export function NutritionCompare() {
   const [items, setItems] = useState(() => [blank(), blank()]);
   const [result, setResult] = useState<NutritionComparison[] | null>(null);
-  const [error, setError] = useState('');
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const inputId = useId().replace(/[^a-zA-Z0-9_-]/g, '') + '-nutrition';
+  const inputRefs = useRef<Record<string, TextInput | null>>({});
   const [metric, setMetric] = useState<Metric>('proteinPer100g');
   const activeMetric = metrics.find(option => option.value === metric) ?? metrics[0];
   function update(index: number, values: Partial<Draft>) {
     setItems(old => old.map((item, i) => i === index ? { ...item, ...values } : item));
     setResult(null);
-    setError('');
+    setFailure(previous => {
+      if (!previous || previous.index !== index) return previous;
+      const touched = previous.inputs.some(key => Object.hasOwn(values, key));
+      const basisChanged = previous.inputs.some(key => key === 'proteinGrams' || key === 'sugarGrams') &&
+        (Object.hasOwn(values, 'basis') || Object.hasOwn(values, 'packageGrams'));
+      return touched || basisChanged ? null : previous;
+    });
   }
   function compare() {
-    const calculated = [];
+    const calculated: NutritionComparison[] = [];
     for (const [index, item] of items.entries()) {
       try {
         calculated.push(nutritionFromLabel({ name: item.name, basis: item.basis, packageGrams: number(item.packageGrams),
           proteinGrams: number(item.proteinGrams), sugarGrams: number(item.sugarGrams), priceWon: number(item.priceWon) }));
       } catch (e) {
-        setError('상품 ' + (index + 1) + ': ' + (e instanceof Error ? errors[e.message] ?? '영양표 기준을 확인해 주세요.' : '입력값을 확인해 주세요.'));
+        const error = explainError(e, item);
+        setResult(null);
+        setFailure({ ...error, index });
+        requestAnimationFrame(() => inputRefs.current[index + '-' + error.inputs[0]]?.focus());
         return;
       }
     }
-    setError('');
+    setFailure(null);
     setResult(calculated);
   }
 
@@ -64,15 +82,25 @@ export function NutritionCompare() {
         }
       }}/>
       <View style={styles.fields}>
-        {fields.map(field => <View key={field.key} style={field.key === 'name' ? styles.name : styles.amount}>
-          <AppText variant="caption" muted>{field.label}{field.unit ? ' (' + field.unit + ')' : ''}</AppText>
-          <Field accessibilityLabel={'상품 ' + (index + 1) + ' ' + field.label}
-            keyboardType={field.keyboard} maxLength={field.key === 'name' ? 60 : 9}
-            value={item[field.key]} onChangeText={value => update(index, { [field.key]: value })}/>
-        </View>)}
+        {fields.map(field => {
+          const error = failure?.index === index && failure.inputs.includes(field.key) ? failure : null;
+          const primary = error?.inputs[0] === field.key;
+          const errorId = inputId + '-' + index + '-' + (error?.inputs[0] ?? field.key);
+          const web = Platform.OS === 'web' && error ? { 'aria-describedby': errorId } : {};
+          return <View key={field.key} style={field.key === 'name' ? styles.name : styles.amount}>
+            <AppText variant="caption" muted>{field.label}{field.unit ? ' (' + field.unit + ')' : ''}</AppText>
+            <Field ref={node => { inputRefs.current[index + '-' + field.key] = node; }}
+              accessibilityLabel={'상품 ' + (index + 1) + ' ' + field.label}
+              accessibilityHint={Platform.OS !== 'web' ? error?.message : undefined}
+              invalid={!!error} {...web} keyboardType={field.keyboard} maxLength={field.key === 'name' ? 60 : 9}
+              value={item[field.key]} onChangeText={value => update(index, { [field.key]: value })}/>
+            <View nativeID={inputId + '-' + index + '-' + field.key} aria-live="polite" accessibilityLiveRegion="polite">
+              {primary ? <AppText variant="caption">{error?.message}</AppText> : null}
+            </View>
+          </View>;
+        })}
       </View>
     </Card>)}
-    {error ? <InsightCard title="입력값을 확인해 주세요." body={error}/> : null}
     <GlassButton label="입력값으로 비교" onPress={compare}/>
     {result ? <>
       <SectionHeading title="같은 기준으로 비교" detail="직접 입력한 영양표 기준 · 소수점 한 자리까지 표시"/>

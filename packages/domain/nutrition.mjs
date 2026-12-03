@@ -4,10 +4,9 @@ export function nutritionFromLabel({ name, packageGrams, proteinGrams, sugarGram
   if (!Number.isFinite(packageGrams) || packageGrams <= 0) throw new RangeError('packageGrams');
   if (!Number.isSafeInteger(priceWon) || priceWon <= 0) throw new RangeError('priceWon');
   const basisGrams = basis === '100g' ? 100 : packageGrams;
-  if (!Number.isFinite(proteinGrams) || !Number.isFinite(sugarGrams) ||
-      proteinGrams < 0 || sugarGrams < 0 || proteinGrams + sugarGrams > basisGrams) {
-    throw new RangeError('labelGrams');
-  }
+  if (!Number.isFinite(proteinGrams) || proteinGrams < 0 || proteinGrams > basisGrams) throw new RangeError('proteinGrams');
+  if (!Number.isFinite(sugarGrams) || sugarGrams < 0 || sugarGrams > basisGrams) throw new RangeError('sugarGrams');
+  if (proteinGrams + sugarGrams > basisGrams) throw new RangeError('labelGrams');
   const proteinPer100g = proteinGrams / basisGrams * 100;
   const sugarPer100g = sugarGrams / basisGrams * 100;
   const proteinPer1000Won = proteinGrams * (packageGrams / basisGrams) / priceWon * 1000;

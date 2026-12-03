@@ -19,7 +19,7 @@ with sync_playwright() as playwright:
         page.get_by_role('button', name='직접 입력', exact=True).click()
         compare = page.get_by_role('button', name='입력값으로 비교', exact=True)
         compare.click()
-        expect(page.get_by_text('상품 1: 상품명을 입력해 주세요.')).to_be_visible()
+        expect(page.get_by_text('상품명을 입력해 주세요.')).to_be_visible()
         page.get_by_role('button', name='한 팩 전체', exact=True).first.click()
         for index, values in enumerate((('검증용 요거트 A', '200', '24', '4', '4000'),
                                         ('검증용 요거트 B', '150', '9', '1', '2700')), start=1):
@@ -77,7 +77,7 @@ with sync_playwright() as playwright:
         page.get_by_label('상품 1 단백질', exact=True).fill('100')
         page.get_by_label('상품 1 당류', exact=True).fill('1')
         compare.click()
-        expect(page.get_by_text('상품 1: 선택한 기준과 단백질·당류의 g 값을 확인해 주세요.')).to_be_visible()
+        expect(page.get_by_text('단백질과 당류를 합하면 100g을 넘을 수 없어요.')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.reload()
         page.get_by_role('button', name='직접 입력', exact=True).click()

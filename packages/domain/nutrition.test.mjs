@@ -23,3 +23,11 @@ test('accepts zero listed nutrients without generating a non-finite score', () =
   assert.equal(result.proteinPer1000Won, 0);
   assert.equal(result.sugarPer100g, 0);
 });
+
+test('distinguishes malformed nutrient fields from an impossible combined weight', () => {
+  for (const [values, key] of [[{ proteinGrams: NaN }, 'proteinGrams'], [{ sugarGrams: -1 }, 'sugarGrams'],
+                               [{ proteinGrams: 101 }, 'proteinGrams'], [{ sugarGrams: 101 }, 'sugarGrams'],
+                               [{ proteinGrams: 80, sugarGrams: 21 }, 'labelGrams']]) {
+    assert.throws(() => nutritionFromLabel({ ...label, basis: '100g', ...values }), { name: 'RangeError', message: key });
+  }
+});
