@@ -31,3 +31,7 @@
 ## Optical & intelligence expansion
 - Skia runtime effects are opt-in, bounded and isolated. Web CanvasKit loads only on the optical lab; self-host its wasm asset. Keep fallback and do not claim actual scene refraction or measured FPS.
 - Session store is the single source for Inbox, Playbook, Rules, Decision and Universe. No real personal records in fixtures; no silent network access. Rules not connected to calculations must be labeled. Use deterministic domain functions for ranking; no recommendation when weights sum to zero.
+
+## Product previews
+- Review design in actual Expo React Native routes first, on iOS, Android and Web. Chat sketches are optional and must not be described as the live app. Do not build separate standalone HTML prototypes as the default.
+- Photorealistic generated fixture imagery is allowed for visual examples; garment recolor and shape transforms are illustrative, not physically simulated fitting or user body prediction. Never call a fixed example photo an image of the user's garment. Keep dimensions authoritative and sources clear. No real face images in the repository.

@@ -1,0 +1,6 @@
+# Fit Studio Pro — real product preview
+Replace the flat illustration in existing /studios/fit with a React Native TypeScript screen. Three connected modes: reference, preview, compare. Existing tabs and other studios remain. Reuse 16 WebP variants extracted from the prior generated demo (4 colours x 4 size presets, about 178 KB total binary). No remote asset dependency, no new runtime packages, no full 3D engine. Generated imagery is a synthetic reference, not user photos or measured fit. Actual measurements are separate from imagery.
+## Verification
+Unit tests validate four reference measurements and existing delta calculations. Check native JS exports, web export and actual browser rendering; on iOS/Android check image assets, selection, reference edits, comparative deltas, touch targets and reduced motion. Actual device rendering and performance remain gates. Reference is shared only during app session; no persistent store.
+## Next
+Add real garment catalog data and photo import with consent/storage controls, reference garment identity and user-controlled fit satisfaction, compare workspace, wardrobe links. Optional bounded masked recolor on GPU only when justified. Roll back commit if regressions; no main merge.

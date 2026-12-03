@@ -22,3 +22,10 @@ export function rankCandidates(candidates, weights) {
   if(total===0)return [];
   return candidates.map(c=>({id:c.id,score:c.scores.reduce((sum,s,i)=>sum+s*weights[i],0)/total})).sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id));
 }
+
+export function parseGarmentMeasurements(values) {
+  if (!Array.isArray(values) || values.length!==4 || values.some(v=>typeof v!=='string'||!/^\d+(?:\.\d{1,2})?$/.test(v.trim()))) throw new RangeError('Enter four valid centimetre measurements');
+  const numbers=values.map(v=>Number(v.trim()));
+  if(numbers.some(n=>!Number.isFinite(n)||n<=0||n>200))throw new RangeError('Measurement outside demo range');
+  return numbers;
+}
