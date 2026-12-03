@@ -22,3 +22,8 @@
 - Older iOS: keep system navigation; use accessible adaptive buttons when glass is unavailable. Android/web retain shared adaptive glass components.
 - Native imports belong in platform-specific files. Typecheck these explicitly and export native JS bundles in CI. Native export does not prove Xcode compilation or actual Liquid Glass rendering.
 - Keep custom motion and rendering focused on Life's orb, comparisons, charts and studio content. Do not force blue or graphite CTA tint.
+
+## Universal quality
+- Android and web are first-class targets. Life GlassMaterial is a maintained design renderer, not a temporary fallback. Use layered glass and motion on all adaptive controls; use bounded blur where supported. Never describe simulated optics as actual scene refraction.
+- Use platform-native controls (SwiftUI / Jetpack Compose) where they improve interaction; shared API and neutral Life design remain. Verify actual Android hardware independently of iOS. Maintain reduced-motion and opaque appearance options.
+- Add new graphic engines incrementally after real-device performance gates. Do not claim native QA or production graphics from bundle exports.
