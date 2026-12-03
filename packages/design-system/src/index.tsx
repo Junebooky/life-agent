@@ -114,3 +114,5 @@ const s = StyleSheet.create({
 });
 
 export { FitDeltaBar } from './FitDeltaBar';
+
+export {GarmentBlueprint} from './GarmentBlueprint';

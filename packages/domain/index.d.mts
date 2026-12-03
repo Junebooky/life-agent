@@ -6,3 +6,6 @@ export function parseGarmentMeasurements(values: readonly string[]): number[];
 
 export { fitCategories, normalizeFitValues, parseSizeTable, fitRanking } from './fit.mjs';
 export type { FitCategory, FitCandidate, FitRank } from './fit.mjs';
+
+export {garmentGeometry,fitGeometryBounds} from './fitGeometry.mjs';
+export type {FitGeometry,FitBounds,FitGuide} from './fitGeometry.mjs';

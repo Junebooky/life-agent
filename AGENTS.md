@@ -40,3 +40,5 @@
 - Prioritize real source measurements, category-specific flat garment dimensions and user-confirmed experience over synthetic garment graphics. Preserve old assets as research only; no try-on or 3D garment renderer in the primary fit flow.
 - Explicit cm/in conversion; never infer body circumference from garment width or convert unknown measurement conventions. Missing data blocks ranking; user confirms imported rows. Show tolerances, weights, absolute weighted distance, ties and no-within-range result. No calibrated fit probabilities.
 - Experience may become a reference only by explicit user action. No inferred preferences, automatic product scraping, or persistence claims until implemented.
+
+- Measurement-first does not mean text-only: fit analysis must lead with same-scale garment diagrams, overlap/side-by-side and measured guides. Use lightweight animated vectors, mark unmeasured construction details as illustrative, and fall back to numeric analysis for unsupported geometry. No physical fit claim.

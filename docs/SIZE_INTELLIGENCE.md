@@ -7,3 +7,6 @@ All dimensions required. Compare each candidate with selected reference. Positiv
 Session-only multiple references, one candidate table per category, explicit preference changes, experience rating and note. Actual purchased item can be promoted to reference only by explicit confirmation; no automatic learning or persistence. Use actual measured values rather than assuming chart values are measurements of purchased item.
 ## QA
 Domain tests for unit normalization, category dimensions, missing, duplicate rows, ranking, weight changes, ties and out-of-tolerance. CI strict TS and web/native JS export. Real browser/device QA still required. Rollback to d519c85; no main merge.
+
+## Visual Fit follow-up
+Primary compare mode now leads with a shared-scale measured flat diagram and size controls. Geometry is in cm; overlay aligns top and center; side-by-side uses same viewBox; all candidates share fixed bounds. Four upper garment dimensions and five pants dimensions drive guides; shirt neck circumference stays numeric. Unmeasured construction details are schematic. Geometry incompatibility is explicit; ranking remains available. Reanimated path interpolation respects reduced motion. No new packages, no image reproduction. Verify actual mobile viewport, SVG path animation and guides on all platforms separately from CI.
