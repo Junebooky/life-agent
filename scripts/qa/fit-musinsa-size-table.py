@@ -115,6 +115,9 @@ with sync_playwright() as pw:
         button('^사이즈표 저장하고 분석$').click()
         expect(page.get_by_text('기준: 검증용 기준 티셔츠 · 상품: ' + PRODUCT, exact=True)).to_be_visible()
         expect(page.get_by_text('M · 허용 범위 내', exact=True)).to_be_visible()
+        names = page.get_by_test_id('fit-size-choices').get_by_role('button').all_inner_texts()
+        assert [text.splitlines()[0] for text in names] == ['S', 'M', 'L', 'XL'],names
+        expect(button(r'^M\b')).to_have_attribute('aria-pressed', 'true')
         val(2, '-0.5 cm')
         plot = page.get_by_test_id('fit-visual-overlay')
         candidate = plot.get_by_test_id('fit-solid-outline')
@@ -170,5 +173,19 @@ with sync_playwright() as pw:
             expect(page.get_by_text('이 기기에 저장됨', exact=True).filter(visible=True)).to_be_visible()
             page.goto(base + '/studios/fit')
             expect(page.get_by_text('기준: 검증용 기준 티셔츠 · 상품: ' + PRODUCT, exact=True)).to_be_visible()
+        if width == 1366:
+            # Reopening must choose the computed closest size, not a hard-coded M.
+            button('^기준 의류$').click()
+            button('^새 기준 의류 등록$').click()
+            page.get_by_label('기준 의류 이름', exact=True).fill('검증용 L 치수 기준')
+            for label, value in zip(('어깨', '가슴 단면', '총장', '소매 길이'), ('49', '54', '64.5', '24')):
+                page.get_by_label(label, exact=True).fill(value)
+            button('^기준 의류 저장$').click()
+            button('^Fit 데이터 저장 및 삭제').click()
+            button('^이 기기에 Fit 기록 저장 허용$').click()
+            expect(page.get_by_text('이 기기에 저장됨', exact=True).filter(visible=True)).to_be_visible()
+            page.goto(base + '/studios/fit')
+            expect(button(r'^L\b')).to_have_attribute('aria-pressed', 'true')
+            val(2, '0 cm')
         print(f'PASS {width}px: live merchant table, explicit consent, normalized values, limits, source, common scale, {samples} contour updates', flush=True)
         ctx.close()

@@ -114,12 +114,17 @@ function MemoryEditor({category,product,size,onDone}:{category:FitCategory;produ
 function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:FitCategory;sourceUrl?:string;initialMode:Mode;onCaptureSaved:()=>void}){
  const {fit}=useLifeSession(),labels=fitCategories[category].fields;
  const refs=fit.references.filter(r=>r.category===category),product=fit.products[category],prefs=fit.preferences[category]??defaultFitPreferences(category);
- const [mode,setMode]=useState<Mode>(sourceUrl?'product':initialMode),[size,setSize]=useState('M'),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
+ const [mode,setMode]=useState<Mode>(sourceUrl?'product':initialMode),[size,setSize]=useState(''),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
  const [basis,setBasis]=useState<'garment'|'body'>('garment'),[showDetails,setShowDetails]=useState(false);
  const reference=refs.find(r=>r.id===fit.selectedReferences[category])??refs.find(r=>r.source!=='example')??refs[0];
  const setRefId=(id:number)=>fit.selectReference(category,id);
  const ranked=reference&&product?fitRanking(category,reference.measurements,product.rows,prefs.weights,prefs.tolerances):[];
- const best=ranked[0],selected=ranked.find(r=>r.label===size)??best;
+ const rankedByLabel = new Map(ranked.map(candidate => [candidate.label, candidate]));
+ const sizeChoices = (product?.rows ?? []).flatMap(row => {
+  const candidate = rankedByLabel.get(row.label);
+  return candidate ? [candidate] : [];
+ });
+ const best=ranked[0],selected=rankedByLabel.get(size)??best;
  const tied=best?ranked.filter(r=>r.within===best.within&&Math.abs(r.excess-best.excess)<1e-8&&Math.abs(r.distance-best.distance)<1e-8):[];
  const referenceGeometry=reference?garmentGeometry(category,reference.measurements):null;
  const candidateGeometry=selected?garmentGeometry(category,selected.measurements):null;
@@ -146,7 +151,7 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
  <SegmentedControl items={[{label:'좋아하는 옷',value:'garment'},{label:'내 신체 치수',value:'body'}]} value={basis} onChange={v=>setBasis(v as 'garment'|'body')}/>
  {basis==='body'?<BodyFitQuick category={category} size={size||selected?.label||product?.rows[0]?.label||''} onSizeChange={setSize} onProduct={()=>changeMode('product')}/>:<>
  {selected&&reference&&<Card><AppText variant="caption" muted>VISUAL FIT · {product?.source==='example'?'예시 상품':'직접 입력한 상품'}</AppText><AppText variant="heading">어느 정도 다를까요?</AppText><AppText variant="caption" muted>기준: {reference.name} · 상품: {product?.name}</AppText>
- <View style={styles.sizeGrid}>{ranked.map(r=><CinematicPressable key={r.label} selected={selected.label===r.label} onPress={()=>setSize(r.label)} emphasis="compact" style={styles.sizeTarget} surfaceStyle={[styles.sizeTile,selected.label===r.label&&styles.activeSize]}><AppText variant="title" center>{r.label}</AppText><AppText variant="caption" center muted>{r.within?'범위 내':'범위 초과'}</AppText><AppText variant="caption" center>{r.distance.toFixed(2)}cm</AppText></CinematicPressable>)}</View>
+ <View style={styles.sizeGrid} testID="fit-size-choices">{sizeChoices.map(r=><CinematicPressable key={r.label} selected={selected.label===r.label} onPress={()=>setSize(r.label)} emphasis="compact" style={styles.sizeTarget} surfaceStyle={[styles.sizeTile,selected.label===r.label&&styles.activeSize]}><AppText variant="title" center>{r.label}</AppText><AppText variant="caption" center muted>{r.within?'범위 내':'범위 초과'}</AppText><AppText variant="caption" center>{r.distance.toFixed(2)}cm</AppText></CinematicPressable>)}</View>
 
  {referenceGeometry&&candidateGeometry?<GarmentBlueprint key={category+':'+reference.id} reference={referenceGeometry} candidate={candidateGeometry} bounds={bounds} category={category} labels={labels} values={selected.measurements} referenceValues={reference.measurements} size={selected.label}/>:<AppText muted>입력 실측을 현재 도면으로 표현하기 어렵습니다. 아래 실측 차이는 그대로 확인할 수 있습니다.</AppText>}
  <AppText variant="title">{selected.within?'기준 옷과 비슷한 실측':'기준 옷과 다른 실측'}</AppText>{(!referenceGeometry || !candidateGeometry) && <AppText muted>{labels.map((l,i)=>l+' '+sign(selected.delta[i])+'cm').join(' · ')}</AppText>}</Card>}
