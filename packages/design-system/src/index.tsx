@@ -6,6 +6,8 @@ import { GlassView, isLiquidGlassAvailable, isGlassEffectAPIAvailable } from 'ex
 import * as Haptics from 'expo-haptics';
 import Animated from 'react-native-reanimated';
 import { usePressMotion, useSlideIndicator } from '@life/motion';
+import { CinematicPressable } from './CinematicPressable';
+export { CinematicPressable };
 import { GlassMaterial } from './GlassMaterial';
 import { TabGlyph } from './TabGlyph';
 import { LivingNumber, AnimatedBar } from './LivingData';
@@ -118,12 +120,21 @@ export function MetricCard({ label, value, unit, detail }: { label: string; valu
   return <Card style={{ flex: 1 }}><AppText variant="caption" muted>{label}</AppText>{Number.isFinite(Number(value)) && value.trim() !== '' ? <LivingNumber value={Number(value)} decimals={value.includes('.') ? value.split('.')[1].length : 0} unit={unit}/> : <AppText variant="display">{value} {unit}</AppText>}{detail && <AppText variant="caption" muted>{detail}</AppText>}</Card>;
 }
 export function SegmentedControl({ items, value, onChange }: { items: readonly { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
-  return <View style={s.segment}>{items.map(item => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: value === item.value }} onPress={() => onChange(item.value)} style={[s.segmentItem, value === item.value && s.segmentSelected]}><AppText variant="caption" center>{item.label}</AppText></Pressable>)}</View>;
+  return <View style={s.segment}>{items.map(item => <CinematicPressable key={item.value}
+    selected={value === item.value} onPress={() => onChange(item.value)} emphasis="compact"
+    style={s.segmentTarget} surfaceStyle={[s.segmentItem, value === item.value && s.segmentSelected]}>
+    <AppText variant="caption" center>{item.label}</AppText>
+  </CinematicPressable>)}</View>;
 }
 export type { ArtKind } from './StudioArt';
 import type { ArtKind } from './StudioArt';
 export function StudioCard({ kind, title, subtitle, onPress }: { kind: ArtKind; title: string; subtitle: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS === 'web' ? undefined : title + ', ' + subtitle} onPress={onPress} style={({ pressed }) => [s.tile, pressed && {opacity:0.72}]}><View style={s.tileArt} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><StudioArt kind={kind}/></View><View style={s.tileTitle}><Text style={s.tileLabel}>{title}</Text><Chevron/></View><AppText variant="caption" muted>{subtitle}</AppText></Pressable>;
+  return <CinematicPressable style={s.tileTarget} surfaceStyle={s.tile} onPress={onPress}
+    accessibilityLabel={Platform.OS === 'web' ? undefined : title + ', ' + subtitle}>
+    <View style={s.tileArt} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><StudioArt kind={kind}/></View>
+    <View style={s.tileTitle}><Text style={s.tileLabel}>{title}</Text><Chevron/></View>
+    <AppText variant="caption" muted>{subtitle}</AppText>
+  </CinematicPressable>;
 }
 export function GlassTabBar({ items, selected, onChange }: { items: readonly { key: string; label: string; symbol: string }[]; selected: string; onChange: (key: string) => void }) {
   const [width, setWidth] = useState(0);
@@ -160,12 +171,14 @@ const s = StyleSheet.create({
   field: { backgroundColor: t.color.canvas, borderRadius: t.radius.md, padding: t.space.lg, minHeight: 48, fontSize: t.type.body, color: t.color.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, padding: t.space.lg, minHeight: 66, backgroundColor: t.color.paper, borderRadius: t.radius.md, ...t.shadow },
   orbStage: { minHeight: 154, justifyContent: 'center', alignItems: 'center' },
-  tile: { flex: 1, backgroundColor: t.color.paper, borderRadius: t.radius.lg, minHeight: 155, minWidth: 0, padding: t.space.sm, gap: t.space.xs, ...t.shadow },
+  tileTarget: { flex: 1, minWidth: 0 },
+  tile: { backgroundColor: t.color.paper, borderRadius: t.radius.lg, minHeight: 155, minWidth: 0, padding: t.space.sm, gap: t.space.xs, ...t.shadow },
   tileArt: { backgroundColor:t.color.canvas, borderRadius:t.radius.md, paddingHorizontal:t.space.xs },
   tileTitle: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:t.space.xs, paddingTop:t.space.xs },
   tileLabel: { flexShrink:1, color:t.color.ink, fontSize:15, fontWeight:t.weight.medium },
   segment: { flexDirection: 'row', backgroundColor: t.color.silver, padding: t.space.xs, borderRadius: t.radius.pill, gap: 2 },
-  segmentItem: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: t.radius.pill },
+  segmentTarget: { flex: 1, minWidth: 0 },
+  segmentItem: { minHeight: 44, justifyContent: 'center', borderRadius: t.radius.pill },
   segmentSelected: { backgroundColor: t.color.paper, ...t.shadow },
   tabRow: { flexDirection: 'row', padding: t.space.xs },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.pill, minHeight: 54, gap: 2 },

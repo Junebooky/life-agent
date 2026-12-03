@@ -46,6 +46,9 @@ def save_replay(before, after, output):
         tree.set('width', '432')
         tree.set('height', '250')
         for el in tree.iter():
+            for attr, value in list(el.attrib.items()):
+                if attr.lower().startswith('on') or value == 'undefined':
+                    del el.attrib[attr]
             if el.get('id'):
                 el.set('id', name + '-' + el.get('id'))
             if 'url(#' in el.get('fill', ''):
@@ -139,7 +142,7 @@ with sync_playwright() as pw:
             assert samples <= 2, f'Reduced motion unexpectedly interpolated: {samples}'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         if args.screenshots and width == 390:
-            plot.evaluate("el => el.scrollIntoView({block:'start'})")
+            button('^겹쳐 보기$').evaluate("el => el.scrollIntoView({block:'start'})")
             page.screenshot(path=args.screenshots + '/Custom-Me-Fit-Musinsa-Mobile.png')
         button('^나란히 보기$').click()
         views = page.get_by_test_id('fit-visual-side').locator('svg')

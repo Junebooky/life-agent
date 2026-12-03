@@ -21,3 +21,5 @@ The shared Row uses the existing press spring with a subtle 0.985 scale; the pre
 
 ### Fit garment detail
 The Fit SVG now uses a smoother collar, illustrative neckline, cuff/hem stitches (or trouser seams), and a consistent shared material palette. The candidate silhouette, construction lines, and measurement endpoints interpolate together when a size changes. Reduced motion snaps them directly to the exact new geometry. Both comparison modes use one shared scale and show accessible numeric deltas separately. Styling never changes the deterministic ranking or measured anchors, and the design does not represent the retailer's actual pattern or the user's worn fit.
+
+Studio cards, Fit category and size choices, and shared segmented choices now compose CinematicPressable. It keeps the button's hit area and focus geometry fixed while scaling only the painted panel. Default and compact controls use the shared press timing and spring. Keyboard activation and pressed state remain available on web, and reducing motion keeps the surface still. Native system glass controls are not wrapped or changed.
