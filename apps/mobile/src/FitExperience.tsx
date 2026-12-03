@@ -4,6 +4,7 @@ import {router} from 'expo-router';
 import {AppText,BackButton,Card,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,Row,LivingNumber,FitDeltaBar,GarmentBlueprint,tokens as t} from '@life/design-system';
 import {fitCategories,fitRanking,normalizeFitValues,importFitTable,garmentGeometry,fitGeometryBounds,type FitCategory,type FitRank,type FitCandidate} from '@life/domain';
 import {BodyFitQuick} from './BodyFitQuick';
+import {FitExperienceCard} from './FitExperienceCard';
 import {useLifeSession} from './LifeSession';
 import {defaultFitPreferences,type FitReference,type FitExperienceRecord} from './FitSession';
 type Mode='compare'|'reference'|'product'|'memory';
@@ -49,10 +50,10 @@ function MemoryEditor({category,product,size,onDone}:{category:FitCategory;produ
  function save(){try{const measurements=normalizeFitValues(category,values,unit);fit.addExperience({category,product,size,measurements,rating,note:note.trim()});onDone();}catch{setError('실제 구매한 의류의 실측을 모두 입력하세요.');}}
  return <Card><AppText variant="heading">착용 경험 기록</AppText><AppText>{product} · {size}</AppText><AppText variant="caption" muted>구매 후 직접 입어본 의류만 기록하세요. 실제로 측정한 값을 입력합니다.</AppText><UnitSelector unit={unit} onChange={setUnit}/><MeasurementFields labels={labels} values={values} onChange={setValues}/><AppText>착용 만족도 · {rating}/5</AppText><SegmentedControl items={options([1,2,3,4,5])} value={String(rating)} onChange={v=>setRating(Number(v))}/><Field accessibilityLabel="착용 경험 메모" placeholder="기장, 여유, 소재 등" value={note} onChangeText={setNote} multiline maxLength={500}/>{error!==''&&<AppText>{error}</AppText>}<GlassButton label="실제 착용 경험 저장" onPress={save}/></Card>;
 }
-function CategoryFit({category,sourceUrl,onCaptureSaved}:{category:FitCategory;sourceUrl?:string;onCaptureSaved:()=>void}){
+function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:FitCategory;sourceUrl?:string;initialMode:Mode;onCaptureSaved:()=>void}){
  const {fit}=useLifeSession(),labels=fitCategories[category].fields;
  const refs=fit.references.filter(r=>r.category===category),product=fit.products[category],prefs=fit.preferences[category]??defaultFitPreferences(category);
- const [mode,setMode]=useState<Mode>(sourceUrl?'product':'compare'),[size,setSize]=useState('M'),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
+ const [mode,setMode]=useState<Mode>(sourceUrl?'product':initialMode),[size,setSize]=useState('M'),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
  const [basis,setBasis]=useState<'garment'|'body'>('garment'),[showDetails,setShowDetails]=useState(false);
  const reference=refs.find(r=>r.id===fit.selectedReferences[category])??refs.find(r=>r.source!=='example')??refs[0];
  const setRefId=(id:number)=>fit.selectReference(category,id);
@@ -78,7 +79,8 @@ function CategoryFit({category,sourceUrl,onCaptureSaved}:{category:FitCategory;s
  {recording&&selected&&product?.source==='user'&&<MemoryEditor category={category} product={product.name} size={selected.label} onDone={()=>{setRecording(false);setMessage('착용 경험을 기록했습니다.')}}/>}
  {message!==''&&<AppText>{message}</AppText>}
  {fit.experiences.filter(r=>r.category===category).length===0&&<InsightCard title="아직 착용 기록이 없어요." body="실제 구매 후 만족도를 기록하면 직접 기준 의류로 지정할 수 있습니다."/>}
- {fit.experiences.filter(r=>r.category===category).map(r=><Card key={r.id}><AppText variant="title">{r.product} · {r.size}</AppText><AppText>만족도 {r.rating}/5</AppText><AppText muted>{r.note||'메모 없음'}</AppText><AppText variant="caption" muted>{labels.map((l,i)=>l+' '+fmt(r.measurements[i])+'cm').join(' · ')}</AppText><GlassButton label="이 실측을 기준 의류로 추가" onPress={()=>promote(r)}/><GlassButton label="경험 삭제" onPress={()=>fit.removeExperience(r.id)}/></Card>)}
+ {fit.experiences.filter(r=>r.category===category).map(r=><FitExperienceCard key={r.id} record={r} actions={<><GlassButton label="이 실측을 기준 의류로 추가" onPress={()=>promote(r)}/><GlassButton label="경험 삭제" onPress={()=>fit.removeExperience(r.id)}/></>}/>)}
+ <Row title="모든 착용 경험 보기" subtitle="카테고리와 관계없이 한곳에서 보기" onPress={()=>router.push('/experience-log')}/>
  </>:<>
  <SegmentedControl items={[{label:'좋아하는 옷',value:'garment'},{label:'내 신체 치수',value:'body'}]} value={basis} onChange={v=>setBasis(v as 'garment'|'body')}/>
  {basis==='body'?<BodyFitQuick category={category} size={size||selected?.label||product?.rows[0]?.label||''} onSizeChange={setSize} onProduct={()=>changeMode('product')}/>:<>
@@ -102,12 +104,12 @@ function CategoryFit({category,sourceUrl,onCaptureSaved}:{category:FitCategory;s
  <AppText variant="caption" muted>기기 저장은 My에서 직접 허용할 수 있습니다. 링크 자동 분석·OCR·가상 착용은 지원하지 않습니다.</AppText>
  </>;
 }
-export default function FitExperience({captureId}:{captureId?:string}={}){
+export default function FitExperience({captureId,initialMode='compare'}:{captureId?:string;initialMode?:Mode}={}){
  const {fit,captures}=useLifeSession();
  const [savedCaptureId,setSavedCaptureId]=useState<string>();
  const sourceUrl=captureId&&captureId!==savedCaptureId?captures.find(c=>String(c.id)===captureId&&c.kind==='link')?.content:undefined;
  const [category,setCategory]=useState<FitCategory>('tee');
  if(!fit.storageReady||fit.storageBusy)return <Screen><AppText muted>Fit 기록을 준비하고 있습니다.</AppText></Screen>;
- return <Screen bottom={48}><BackButton onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/><Header eyebrow="Size intelligence" title="Find your fit." subtitle="가장 만족했던 옷이 가장 좋은 출발점."/><AppText variant="caption" muted>GARMENT CATEGORY</AppText><View style={styles.sizeGrid}>{categories.map(c=><Pressable key={c.value} accessibilityRole="button" accessibilityState={{selected:category===c.value}} onPress={()=>setCategory(c.value)} style={[styles.categoryTile,category===c.value&&styles.activeSize]}><AppText center variant="caption">{c.label}</AppText></Pressable>)}</View><CategoryFit key={category} category={category} sourceUrl={sourceUrl} onCaptureSaved={()=>setSavedCaptureId(captureId)}/><Row title="Fit 데이터 저장 및 삭제" subtitle={fit.storageMessage} onPress={()=>router.push('/fit-privacy')}/></Screen>;
+ return <Screen bottom={48}><BackButton onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/><Header eyebrow="Size intelligence" title="Find your fit." subtitle="가장 만족했던 옷이 가장 좋은 출발점."/><AppText variant="caption" muted>GARMENT CATEGORY</AppText><View style={styles.sizeGrid}>{categories.map(c=><Pressable key={c.value} accessibilityRole="button" accessibilityState={{selected:category===c.value}} onPress={()=>setCategory(c.value)} style={[styles.categoryTile,category===c.value&&styles.activeSize]}><AppText center variant="caption">{c.label}</AppText></Pressable>)}</View><CategoryFit key={category} category={category} sourceUrl={sourceUrl} initialMode={initialMode} onCaptureSaved={()=>setSavedCaptureId(captureId)}/><Row title="Fit 데이터 저장 및 삭제" subtitle={fit.storageMessage} onPress={()=>router.push('/fit-privacy')}/></Screen>;
 }
 const styles=StyleSheet.create({fieldGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},field:{flexBasis:'46%',flexGrow:1,gap:t.space.xs},check:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,minHeight:48,justifyContent:'center'},sizeGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},sizeTile:{flexBasis:'22%',flexGrow:1,minHeight:82,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.md,gap:t.space.xs,padding:t.space.sm},categoryTile:{flexGrow:1,minHeight:44,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.pill,paddingHorizontal:t.space.md},activeSize:{backgroundColor:t.color.selected},group:{gap:t.space.sm,paddingVertical:t.space.sm},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm}});

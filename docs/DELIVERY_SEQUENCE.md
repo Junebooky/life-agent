@@ -19,3 +19,18 @@ Expo Doctor reported 21 of 22 checks passing, with the Hermes V1 regression chec
 Open Inbox with a synthetic HTTPS link and send it to Fit. The URL must remain outside the route query; only the local capture ID is passed. The product editor starts empty except for its source link. Reject an incomplete size row, require explicit confirmation for a valid row, then save. Change garment category and back: the same Inbox editor must not reopen from the already-saved handoff, and the saved product remains under its original category. A different Inbox capture still opens a new editor. Afterward record a synthetic fitting experience and explicitly select it as a reference. Verify Inbox notes reach Playbook and the enabled fit rule affects a recorded Decision. All operations still have their original persistence scope.
 
 With the Expo web export served using SPA fallback, run `python scripts/qa/fit-product-loop.py --base-url http://127.0.0.1:8756` in an environment with Python Playwright and Chromium. The script uses a fresh browser context and synthetic fixtures, and is not part of the native runtime or the default CI job.
+
+## Master Plan continuation queue
+
+The five items above record the initial delivery order. From this checkpoint, use the six numbered milestones in the Master Plan. Test one change and move directly to the next viable item; a native-only blocker should not freeze unrelated browser work.
+
+| Milestone | Execution and gates |
+| --- | --- |
+| 1. Foundation | Shared design, browser QA, and JS exports verified on the review branch. Expo Doctor and physical-device validation remain open. |
+| 2. Complete UI | Studio Directory shipped. Continue with Fit Experience Log, My Collection from existing user records, and Decision History. Inventory remaining routes/states against the Master Plan; build real interactions with approved inputs before exposing each screen. |
+| 3. Motion | Audit current shared Cinematic primitives and reduced-motion alternatives, then refine measured issues. New engines, native visual/performance testing, and video services are separate gates, not implied by web effects. |
+| 4. Intelligence | First verify local source evidence, explicit confirmation, rules, deterministic outputs, and feedback. Mark unconnected rules and extraction honestly; no silent source access. |
+| 5. End-to-end | Fit and nutrition user-input comparisons with real unit validation, source display, deterministic results and explicit storage/consent controls. |
+| 6. Release | Full browser regression and UI review, then physical-device and Expo Doctor gates. No preview-as-production or JS-export-as-native claims. |
+
+Experience Log reuses the existing Fit session and the same card as Fit Studio. It lists only explicitly recorded experiences, has a loading/empty/recorded state, and exposes no new storage. Browser coverage: empty log; record within Fit; log opens through My and Fit; explicit opt-in restores the same experience after refresh; reset removes it. Roll back the view and entry points without changing the record format or session.
