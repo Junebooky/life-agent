@@ -49,3 +49,10 @@
 
 ## Product capture & local fit memory
 - Opt-in only local Fit persistence; native SQLite and web localStorage are unencrypted. Do not claim secure account storage or use real sensitive data in preview. Version and validate restored snapshots; provide explicit deletion and handle failures. No server calls. Inbox links pass local record IDs, not URLs in route params. Paste tables only with explicit unit and matching headers/flat conventions; preview then confirm. Never claim AI/OCR or URL extraction until implemented.
+
+## Approved GlassSlider
+- All new or existing horizontal numeric sliders must use @life/design-system GlassSlider. This is a range control, not a scroll-view scrollbar or categorical segmented choice. Keep the thin neutral track, restrained filled range, translucent pill thumb, direct drag, fixed 48px hit area and shared optical material. iOS supported glass uses GlassSurface native; Android/Web custom glass is first-class. Respect opaque preference and reduced motion; never add drag lag or decorative bounce. Web keyboard range semantics, native adjustable actions, focus and disabled state are mandatory. No third-party slider skin or screen-local thumb. Verify actual rendering; this is a reconstruction of the approved chat control, not its source implementation.
+
+## Confirmed intelligence records
+- Life Lens reads only explicit labelled pasted text; reject ambiguous or unsupported prices. No automatic browsing, OCR, inference or unverified AI claim. User reviews and edits before saving; pass local record IDs across routes. Confirmed product data and memory records remain session-only until secure persistence exists.
+- Life Memory distinguishes user-declared fact/preference/experience. Review then explicit approval; source pointer, confirmation timestamp, edit/delete. General text is reference-only, not executable rules. Numeric purchase preferences are explicitly applied by the user; never auto-apply or assume a saved preference is a current fact. Preserve GlassSlider as the only numeric range component.

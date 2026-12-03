@@ -21,7 +21,7 @@ export { tokens } from './tokens';
 export { ComparisonResultGraphic } from './ComparisonResultGraphic';
 type Variant = 'display' | 'heading' | 'title' | 'body' | 'caption';
 export function AppText({ children, variant = 'body', muted = false, center = false }: { children: ReactNode; variant?: Variant; muted?: boolean; center?: boolean }) {
-  return <Text style={{ color: muted ? t.color.muted : t.color.ink, fontSize: t.type[variant], fontWeight: variant === 'display' ? t.weight.light : t.weight.regular, letterSpacing: variant === 'display' ? -1.5 : variant === 'heading' ? -0.5 : 0, lineHeight: t.type[variant] * 1.35, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
+  return <Text style={{ color: muted ? t.color.muted : t.color.ink, fontSize: t.type[variant], fontWeight: variant === 'display' || variant === 'heading' ? t.weight.light : t.weight.regular, letterSpacing: variant === 'display' ? -1.5 : variant === 'heading' ? -0.5 : 0, lineHeight: t.type[variant] * 1.35, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
 }
 export function Screen({ children, bottom = 110 }: { children: ReactNode; bottom?: number }) {
   const { width } = useWindowDimensions();
@@ -159,7 +159,7 @@ const s = StyleSheet.create({
   sectionHeading: { gap: t.space.xs, paddingTop: t.space.xs },
   sectionHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
   sectionTitleFlexible: { flexShrink: 1 },
-  sectionTitle: { color: t.color.ink, fontSize: 22, fontWeight: t.weight.medium, lineHeight: 28, letterSpacing: -0.55 },
+  sectionTitle: { color: t.color.ink, fontSize: 22, fontWeight: t.weight.light, lineHeight: 28, letterSpacing: -0.55 },
   opaqueCard: { backgroundColor: t.color.paper },
   frostedCard: { backgroundColor: t.color.glass, gap: t.space.md },
   tag: { alignSelf:'flex-start', backgroundColor:t.color.selected, borderRadius:t.radius.pill, paddingHorizontal:t.space.md, paddingVertical:t.space.sm },
@@ -190,3 +190,5 @@ const s = StyleSheet.create({
 export { FitDeltaBar } from './FitDeltaBar';
 
 export {GarmentBlueprint, GarmentSizePair} from './GarmentBlueprint';
+
+export {GlassSlider,type GlassSliderProps} from './GlassSlider';

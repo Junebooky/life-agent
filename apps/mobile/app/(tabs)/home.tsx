@@ -19,7 +19,7 @@ export default function Home() {
     <StudioGrid/>
     <SectionHeading title="내 기록과 기준"/>
     <Card style={s.linkGroup}>
-      <Row title="Life Inbox" subtitle="링크와 메모를 모아두기" onPress={() => router.push('/intelligence/inbox')}/>
+      <Row title="Life Lens" subtitle="상품 정보 가져오기" onPress={()=>router.push('/intelligence/lens')}/><Row title="Life Inbox" subtitle="링크와 메모를 모아두기" onPress={() => router.push('/intelligence/inbox')}/>
       <Row title="Decision Studio" subtitle="중요한 기준으로 후보 비교" onPress={() => router.push('/intelligence/decision')}/>
       <Row title="My Universe" subtitle="내 기록과 규칙 한눈에 보기" onPress={() => router.push('/intelligence/universe')}/>
       <Row title="Playbook" subtitle="나만의 생활 기준 정리하기" onPress={() => router.push('/playbook')}/>

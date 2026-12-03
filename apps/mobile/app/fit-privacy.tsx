@@ -29,5 +29,5 @@ export default function FitPrivacy(){
     onToggle={()=>setConfirm(v=>!v)} onDelete={()=>{fit.clearStorage();setConfirm(false);}}/>
   </Card>
   <AppText variant="caption" muted>Inbox, Playbook, 선택 기록은 이 세션에만 남아요.</AppText>
- </DetailScreen>;
+ <AppText variant="caption" muted>구매 판단에 별도로 남긴 기준 의류 이름과 실측 차이는 선택 기록에서 삭제할 수 있어요.</AppText></DetailScreen>;
 }
