@@ -1,0 +1,118 @@
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { GlassView, isLiquidGlassAvailable, isGlassEffectAPIAvailable } from 'expo-glass-effect';
+import * as Haptics from 'expo-haptics';
+import Animated from 'react-native-reanimated';
+import { usePressMotion, useSlideIndicator } from '@life/motion';
+import { GlassMaterial } from './GlassMaterial';
+import { TabGlyph } from './TabGlyph';
+import { LivingNumber, AnimatedBar } from './LivingData';
+import { NativeSheet, PlatformPicker } from './PlatformControls';
+import { StudioArt } from './StudioArt';
+export { StudioArt, LivingNumber, AnimatedBar, NativeSheet, PlatformPicker };
+export { IntelligenceOrb, type OrbState } from './IntelligenceOrb';
+import { tokens as t } from './tokens';
+import { NativeGlassButton, type GlassButtonProps } from './NativeGlassButton';
+export { tokens } from './tokens';
+type Variant = 'display' | 'heading' | 'title' | 'body' | 'caption';
+export function AppText({ children, variant = 'body', muted = false, center = false }: { children: ReactNode; variant?: Variant; muted?: boolean; center?: boolean }) {
+  return <Text style={{ color: muted ? t.color.muted : t.color.ink, fontSize: t.type[variant], fontWeight: variant === 'display' ? t.weight.light : t.weight.regular, letterSpacing: variant === 'display' ? -1.5 : variant === 'heading' ? -0.5 : 0, lineHeight: t.type[variant] * 1.35, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
+}
+export function Screen({ children, bottom = 110 }: { children: ReactNode; bottom?: number }) {
+  return <SafeAreaView style={s.screen} edges={['top']}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: bottom }]}>{children}</ScrollView></SafeAreaView>;
+}
+export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[s.card, style]}>{children}</View>;
+}
+export function Header({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) {
+  return <View style={s.group}><AppText variant="caption" muted>{eyebrow.toUpperCase()}</AppText><AppText variant="display">{title}</AppText><AppText muted>{subtitle}</AppText></View>;
+}
+const GlassPreferences = createContext({ opaque: false, custom: false });
+export function GlassPreferenceProvider({ children, opaque = false, custom = false }: { children: ReactNode; opaque?: boolean; custom?: boolean }) {
+  const parent = useContext(GlassPreferences);
+  return <GlassPreferences.Provider value={{ opaque: parent.opaque || opaque, custom: parent.custom || custom }}>{children}</GlassPreferences.Provider>;
+}
+function useOpaqueGlass() {
+  const prefs = useContext(GlassPreferences);
+  const [opaque, setOpaque] = useState(Platform.OS === 'ios');
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    let alive = true;
+    AccessibilityInfo.isReduceTransparencyEnabled().then(v => { if (alive) setOpaque(v); }).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceTransparencyChanged', setOpaque);
+    return () => { alive = false; sub.remove(); };
+  }, []);
+  return opaque || prefs.opaque;
+}
+export function GlassSurface({ children, style, interactive = false, floating = false, pressed = false }: { children: ReactNode; style?: ViewStyle; interactive?: boolean; floating?: boolean; pressed?: boolean }) {
+  const opaque = useOpaqueGlass();
+  const prefs = useContext(GlassPreferences);
+  const native = Platform.OS === 'ios' && !prefs.custom && !opaque && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
+  return <View style={[s.glassShell, style]}>{native ? <GlassView glassEffectStyle="regular" colorScheme="light" isInteractive={interactive} style={s.glassFill}>{children}</GlassView> : <GlassMaterial opaque={opaque} floating={floating} pressed={pressed}>{children}</GlassMaterial>}</View>;
+}
+export function GlassButton(props: GlassButtonProps) {
+  const opaque = useOpaqueGlass();
+  const prefs = useContext(GlassPreferences);
+  const fallback = <AdaptiveGlassButton {...props}/>;
+  return prefs.custom ? fallback : <NativeGlassButton {...props} opaque={opaque} fallback={fallback}/>;
+}
+function AdaptiveGlassButton({ label, onPress, disabled = false }: GlassButtonProps) {
+  const motion = usePressMotion(t.motion.press);
+  const [pressed, setPressed] = useState(false);
+  return <Animated.View style={motion.style}><GlassSurface interactive pressed={pressed && !disabled}><Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPressIn={()=>{setPressed(true);motion.onPressIn();}} onPressOut={()=>{setPressed(false);motion.onPressOut();}} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><AppText>↗</AppText></Pressable></GlassSurface></Animated.View>;
+}
+export function Field(props: TextInputProps) {
+  return <TextInput placeholderTextColor={t.color.muted} {...props} style={[s.field, props.style]} />;
+}
+export function Row({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={s.row}><View style={s.flex}><AppText>{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></View><AppText muted>›</AppText></Pressable>;
+}
+export function InsightCard({ title, body }: { title: string; body: string }) {
+  return <Card><AppText variant="caption" muted>PERSONAL INSIGHT</AppText><AppText variant="title">{title}</AppText><AppText muted>{body}</AppText></Card>;
+}
+export function MetricCard({ label, value, unit, detail }: { label: string; value: string; unit: string; detail?: string }) {
+  return <Card style={{ flex: 1 }}><AppText variant="caption" muted>{label}</AppText>{Number.isFinite(Number(value)) && value.trim() !== '' ? <LivingNumber value={Number(value)} decimals={value.includes('.') ? value.split('.')[1].length : 0} unit={unit}/> : <AppText variant="display">{value} {unit}</AppText>}{detail && <AppText variant="caption" muted>{detail}</AppText>}</Card>;
+}
+export function SegmentedControl({ items, value, onChange }: { items: readonly { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
+  return <View style={s.segment}>{items.map(item => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: value === item.value }} onPress={() => onChange(item.value)} style={[s.segmentItem, value === item.value && s.segmentSelected]}><AppText variant="caption" center>{item.label}</AppText></Pressable>)}</View>;
+}
+export type { ArtKind } from './StudioArt';
+import type { ArtKind } from './StudioArt';
+export function StudioCard({ kind, title, subtitle, onPress }: { kind: ArtKind; title: string; subtitle: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={s.tile}><StudioArt kind={kind}/><AppText variant="body">{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></Pressable>;
+}
+export function GlassTabBar({ items, selected, onChange }: { items: readonly { key: string; label: string; symbol: string }[]; selected: string; onChange: (key: string) => void }) {
+  const [width, setWidth] = useState(0);
+  const cell = Math.max(0, width - 2 * t.space.xs) / Math.max(1, items.length);
+  const active = Math.max(0, items.findIndex(item => item.key === selected));
+  const indicator = useSlideIndicator(active * cell, t.motion.transition);
+  return <GlassSurface floating><View style={s.tabRow} onLayout={e=>setWidth(e.nativeEvent.layout.width)}>
+    {cell > 0 && <Animated.View pointerEvents="none" style={[s.tabIndicator, { width: cell }, indicator]}><GlassMaterial opaque floating={false}/></Animated.View>}
+    {items.map(item => <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: selected === item.key }} onPress={() => onChange(item.key)} style={s.tab}><TabGlyph name={item.key} selected={selected === item.key}/><AppText variant="caption" center muted={selected !== item.key}>{item.label}</AppText></Pressable>)}
+  </View></GlassSurface>;
+}
+export function ComparisonStage({ children }: { children: ReactNode }) { return <Card style={{ alignItems: 'center' }}>{children}</Card>; }
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.color.canvas },
+  content: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: t.space.lg, gap: t.space.lg },
+  group: { gap: t.space.sm }, flex: { flex: 1, gap: t.space.xs },
+  card: { backgroundColor: t.color.paper, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm, ...t.shadow },
+  glassShell: { borderRadius: t.radius.pill, ...t.glass.shadow },
+  glassFill: { borderRadius: t.radius.pill, overflow: 'hidden' },
+  button: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.space.xl, gap: t.space.sm },
+  field: { backgroundColor: t.color.canvas, borderRadius: t.radius.md, padding: t.space.lg, minHeight: 48, fontSize: t.type.body, color: t.color.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, padding: t.space.lg, minHeight: 66, backgroundColor: t.color.paper, borderRadius: t.radius.md, ...t.shadow },
+  orbStage: { minHeight: 154, justifyContent: 'center', alignItems: 'center' },
+  tile: { flex: 1, backgroundColor: t.color.paper, borderRadius: t.radius.lg, minHeight: 155, padding: t.space.md, gap: t.space.xs, ...t.shadow },
+  segment: { flexDirection: 'row', backgroundColor: t.color.silver, padding: t.space.xs, borderRadius: t.radius.pill, gap: t.space.xs },
+  segmentItem: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: t.radius.pill },
+  segmentSelected: { backgroundColor: t.color.paper, ...t.shadow },
+  tabRow: { flexDirection: 'row', padding: t.space.xs },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.pill, minHeight: 54, gap: 2 },
+  tabIndicator: { position: 'absolute', left: t.space.xs, top: t.space.xs, bottom: t.space.xs, borderRadius: t.radius.pill, backgroundColor: t.color.paper, ...t.shadow },
+});
+
+export { FitDeltaBar } from './FitDeltaBar';
+
+export {GarmentBlueprint} from './GarmentBlueprint';
