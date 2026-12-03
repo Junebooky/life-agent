@@ -1,5 +1,5 @@
 import React,{useId,useRef,useState} from 'react';
-import {Linking,Platform,Pressable,StyleSheet,View,type TextInput} from 'react-native';
+import {Linking,Platform,Pressable,StyleSheet,Text,View,type TextInput} from 'react-native';
 import {router} from 'expo-router';
 import {AppText,BackButton,Card,CinematicPressable,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,Row,StatusTag,LivingNumber,FitDeltaBar,GarmentBlueprint,GarmentSizePair,tokens as t} from '@life/design-system';
 import {fitCategories,fitRanking,normalizeFitValues,importFitTable,garmentGeometry,fitGeometryBounds,type FitCategory,type FitRank,type FitCandidate} from '@life/domain';
@@ -202,7 +202,12 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
  {recording&&selected&&product?.source==='user'&&<MemoryEditor category={category} product={product.name} size={selected.label} onCancel={()=>setRecording(false)} onDone={()=>{setRecording(false);setMessage('착용 경험을 기록했습니다.')}}/>}
  {message!==''&&<AppText>{message}</AppText>}
  {fit.experiences.filter(r=>r.category===category).length===0&&<InsightCard title="아직 착용 기록이 없어요." body="실제 구매 후 만족도를 기록하면 직접 기준 의류로 지정할 수 있습니다."/>}
- {fit.experiences.filter(r=>r.category===category).map(r=><FitExperienceCard key={r.id} record={r} actions={<><GlassButton label="이 실측을 기준 의류로 추가" onPress={()=>promote(r)}/><GlassButton label="경험 삭제" onPress={()=>fit.removeExperience(r.id)}/></>}/>)}
+ {fit.experiences.filter(r=>r.category===category).map(r=><FitExperienceCard key={r.id} record={r} fitReview actions={<>
+  <GlassButton label="이 실측을 기준 의류로 추가" onPress={()=>promote(r)}/>
+  <CinematicPressable accessibilityLabel="경험 삭제" style={fitReview.deleteTarget} surfaceStyle={fitReview.deleteSurface} onPress={()=>fit.removeExperience(r.id)}>
+   <Text style={fitReview.deleteLabel}>경험 삭제</Text>
+  </CinematicPressable>
+ </>}/>)}
  <Row title="모든 착용 경험 보기" subtitle="카테고리와 관계없이 한곳에서 보기" onPress={()=>router.push('/experience-log')}/>
  </>:<>
  <SegmentedControl items={[{label:'좋아하는 옷',value:'garment'},{label:'내 신체 치수',value:'body'}]} value={basis} onChange={v=>setBasis(v as 'garment'|'body')}/>
@@ -229,14 +234,16 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
 
  <FitSizeSummary size={selected} labels={labels}/>
  {pair && <GlassButton label={showPair?'기준 옷과 비교로 돌아가기':'두 사이즈 나란히 비교'} onPress={()=>setShowPair(v=>!v)}/>}
- {showPair&&pair?<View style={styles.pair} testID="fit-size-pair">
-  <AppText variant="title">두 사이즈, 뭐가 다를까요?</AppText>
-  <AppText variant="caption" muted>지금 보는 사이즈는 위에서 바꿀 수 있어요. 함께 볼 사이즈를 선택하세요.</AppText>
+ {showPair&&pair?<View style={fitReview.pair} testID="fit-size-pair">
+  <Text style={fitReview.heading} accessibilityRole="header">두 사이즈, 뭐가 다를까요?</Text>
+  <View style={fitReview.choiceGroup}>
+  <Text style={fitReview.label}>비교 사이즈</Text>
   <View style={styles.pairChoices}>{pairOptions.map(r=><CinematicPressable key={r.label}
    selected={r.label===pair.label} accessibilityLabel={r.label+' 비교 사이즈'} onPress={()=>setPairSize(r.label)} emphasis="compact"
    surfaceStyle={[styles.pairChoice,r.label===pair.label&&styles.activeSize]}>
-   <AppText variant="caption" center>{r.label}</AppText>
+   <Text style={fitReview.chip}>{r.label}</Text>
   </CinematicPressable>)}</View>
+  </View>
   <GarmentSizePair category={category} bounds={bounds} labels={labels}
    primary={{...selected,geometry:candidateGeometry}} secondary={{...pair,geometry:garmentGeometry(category,pair.measurements)}}/>
   <GlassButton label={pair.label+'로 선택 바꾸기'} onPress={()=>{setPairSize(selected.label);setSize(pair.label);}}/>
@@ -268,4 +275,16 @@ export default function FitExperience({captureId,initialMode='compare',initialCa
  if(!fit.storageReady||fit.storageBusy)return <Screen><AppText muted>Fit 기록을 준비하고 있습니다.</AppText></Screen>;
  return <Screen bottom={48}><BackButton onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/><Header eyebrow="Size intelligence" title="Find your fit." subtitle="가장 만족했던 옷이 가장 좋은 출발점."/><AppText variant="caption" muted>GARMENT CATEGORY</AppText><View style={styles.sizeGrid}>{categories.map(c=><CinematicPressable key={c.value} selected={category===c.value} onPress={()=>setCategory(c.value)} emphasis="compact" style={styles.categoryTarget} surfaceStyle={[styles.categoryTile,category===c.value&&styles.activeSize]}><AppText center variant="caption">{c.label}</AppText></CinematicPressable>)}</View><CategoryFit key={category} category={category} sourceUrl={sourceUrl} initialMode={initialMode} onCaptureSaved={()=>setSavedCaptureId(captureId)}/><Row title="Fit 데이터 저장 및 삭제" subtitle={fit.storageMessage} onPress={()=>router.push('/fit-privacy')}/></Screen>;
 }
-const styles=StyleSheet.create({pair:{gap:t.space.sm},pairChoices:{flexDirection:'row',flexWrap:'wrap',gap:t.space.xs},pairChoice:{minWidth:44,minHeight:44,justifyContent:'center',paddingHorizontal:t.space.sm,borderRadius:t.radius.pill,backgroundColor:t.color.canvas},fieldLabel:{gap:t.space.xs},confirmGroup:{gap:t.space.sm},previewRow:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,gap:t.space.xs},fieldGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},field:{flexBasis:'46%',flexGrow:1,gap:t.space.xs},check:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,minHeight:48,justifyContent:'center'},sizeGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},sizeTarget:{flexBasis:'22%',flexGrow:1,minWidth:0},sizeTile:{minHeight:82,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.md,gap:t.space.xs,padding:t.space.sm},categoryTarget:{flexGrow:1,minHeight:44},categoryTile:{minHeight:44,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.pill,paddingHorizontal:t.space.md},activeSize:{backgroundColor:t.color.selected},sizeBadge:{minHeight:16},nearest:{gap:t.space.xs,paddingVertical:t.space.xs},sizeSummary:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,gap:t.space.xs},group:{gap:t.space.sm,paddingVertical:t.space.sm},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm}});
+const styles=StyleSheet.create({pairChoices:{flexDirection:'row',flexWrap:'wrap',gap:t.space.xs},pairChoice:{minWidth:44,minHeight:44,justifyContent:'center',paddingHorizontal:t.space.sm,borderRadius:t.radius.pill,backgroundColor:t.color.canvas},fieldLabel:{gap:t.space.xs},confirmGroup:{gap:t.space.sm},previewRow:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,gap:t.space.xs},fieldGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},field:{flexBasis:'46%',flexGrow:1,gap:t.space.xs},check:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,minHeight:48,justifyContent:'center'},sizeGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},sizeTarget:{flexBasis:'22%',flexGrow:1,minWidth:0},sizeTile:{minHeight:82,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.md,gap:t.space.xs,padding:t.space.sm},categoryTarget:{flexGrow:1,minHeight:44},categoryTile:{minHeight:44,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.pill,paddingHorizontal:t.space.md},activeSize:{backgroundColor:t.color.selected},sizeBadge:{minHeight:16},nearest:{gap:t.space.xs,paddingVertical:t.space.xs},sizeSummary:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,gap:t.space.xs},group:{gap:t.space.sm,paddingVertical:t.space.sm},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm}});
+
+
+const fitReview=StyleSheet.create({
+ pair:{gap:t.space.md,paddingTop:t.space.sm},
+ choiceGroup:{gap:t.space.sm},
+ heading:{fontSize:22,lineHeight:29,fontWeight:'600',letterSpacing:-.3,color:t.color.ink},
+ label:{fontSize:14,lineHeight:20,fontWeight:'500',color:t.color.ink},
+ chip:{fontSize:15,lineHeight:21,fontWeight:'500',color:t.color.ink,textAlign:'center'},
+ deleteTarget:{alignSelf:'flex-start',minHeight:44},
+ deleteSurface:{justifyContent:'center',paddingHorizontal:t.space.sm},
+ deleteLabel:{fontSize:13,lineHeight:19,color:t.color.danger},
+});

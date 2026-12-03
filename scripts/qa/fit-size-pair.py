@@ -11,13 +11,15 @@ parser.add_argument('--axe')
 parser.add_argument('--screenshot')
 parser.add_argument('--capture', help='Path for actual browser SVG states and measurement labels')
 parser.add_argument('--experience-screenshot')
+parser.add_argument('--check-type-review', action='store_true')
+parser.add_argument('--review-crops', type=Path, help='Existing directory for 390px comparison and record crops')
 args = parser.parse_args()
 base = args.base_url.rstrip('/')
 
 table = 'Size,Length,Shoulder,Chest Width,Sleeve Length\nS,60.5,45,50,22\nM,62.5,47,52,23\nL,64.5,49,54,24\nXL,66.5,51,56,25'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=args.chromium, args=['--no-sandbox'])
-    for width, height in ((320, 560), (390, 844), (1366, 900)):
+    for width, height in ((320, 560), (390, 844), (430, 932), (1366, 900)):
         reduced = width == 320
         page = browser.new_page(viewport={'width': width, 'height': height},
                                 reduced_motion='reduce' if reduced else 'no-preference')
@@ -25,6 +27,25 @@ with sync_playwright() as pw:
 
         def button(name):
             return page.get_by_role('button', name=name, exact=True).filter(visible=True)
+
+        def check_large_text(scope):
+            # Temporary 200% local font scaling; emulate wrapping without agent CSS leaking into later actions.
+            overflow = scope.evaluate('''root => {
+                const leaves = [...root.querySelectorAll('div,span,[role=heading]')].filter(node =>
+                    node.childElementCount === 0 && node.textContent.trim() && !node.closest('svg'));
+                const originals = leaves.map(element => [element, element.style.cssText, getComputedStyle(element).fontSize, getComputedStyle(element).lineHeight]);
+                try {
+                    for (const [element, , font, line] of originals) {
+                        element.style.fontSize = parseFloat(font) * 2 + 'px';
+                        element.style.lineHeight = parseFloat(line) * 2 + 'px';
+                    }
+                    return leaves.filter(node => node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 2)
+                      .map(node => node.textContent.trim());
+                } finally {
+                    for (const [element, style] of originals) element.style.cssText = style;
+                }
+            }''')
+            assert not overflow, overflow
 
         def import_table(data):
             button('상품').click()
@@ -84,6 +105,14 @@ with sync_playwright() as pw:
             page.add_script_tag(path=args.axe)
             problems = page.evaluate('async () => (await axe.run()).violations.map(v => [v.id, v.nodes.map(n => n.target)])')
             assert not problems, problems
+        if args.check_type_review:
+            scope = page.get_by_test_id('fit-size-pair')
+            expect(scope.get_by_role('heading')).to_have_css('font-size', '22px')
+            expect(result.get_by_text('+4 cm', exact=True)).to_have_css('font-size', '28px')
+            expect(button('XL 비교 사이즈')).to_have_css('cursor', 'pointer')
+            assert button('XL 비교 사이즈').bounding_box()['height'] >= 44
+            if width == 320:
+                check_large_text(scope)
         if args.capture and width == 390:
             Path(args.capture).write_text(json.dumps({
                 'left_m': serialize(svg_left), 'right_l': l_svg, 'right_xl': serialize(svg_right),
@@ -91,6 +120,8 @@ with sync_playwright() as pw:
         if args.screenshot and width == 390:
             page.get_by_test_id('fit-size-pair').scroll_into_view_if_needed()
             page.screenshot(path=args.screenshot)
+        if args.review_crops and width == 390:
+            page.get_by_test_id('fit-size-pair').screenshot(path=args.review_crops / 'pair.png', animations='disabled')
         button('XL로 선택 바꾸기').click()
         expect(button('XL 비교 사이즈')).to_have_count(0)
         expect(result).to_contain_text('XL 66.5 → M 62.5 cm')
@@ -112,9 +143,21 @@ with sync_playwright() as pw:
         page.get_by_label('착용 경험 메모', exact=True).fill(note)
         button('실제 착용 경험 저장').click()
         expect(page.get_by_text(note, exact=True)).to_be_visible()
+        if args.check_type_review:
+            card = page.get_by_test_id('fit-experience-review-card')
+            expect(card.get_by_role('heading')).to_have_css('font-size', '19px')
+            expect(card.get_by_text(note, exact=True)).to_have_css('line-height', '22px')
+            assert button('경험 삭제').bounding_box()['height'] >= 44
+            if width == 320:
+                check_large_text(card)
         if args.experience_screenshot and width == 390:
             page.get_by_text(note, exact=True).scroll_into_view_if_needed()
             page.screenshot(path=args.experience_screenshot)
+        if args.review_crops and width == 390:
+            card = page.get_by_test_id('fit-experience-review-card')
+            if not card.count():
+                card = page.get_by_text(note, exact=True).locator('..')
+            card.screenshot(path=args.review_crops / 'record.png', animations='disabled')
         button('이 실측을 기준 의류로 추가').click()
         button('기준 의류').click()
         expect(button('현재 기준 의류')).to_be_disabled()

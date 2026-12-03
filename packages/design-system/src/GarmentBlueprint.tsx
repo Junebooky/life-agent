@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useCinematicValue, useSystemReducedMotion } from '@life/motion';
@@ -122,8 +122,8 @@ function MeasurementGuide({ guide, index, scale, emphasis }: {
   </AnimatedGuide>;
 }
 
-function Plot({ reference, candidate, bounds, category, showGuides, focus = null, overlay = false, sharedGrid = false }: {
-  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; category: FitCategory; showGuides: boolean; focus?: string | null; overlay?: boolean; sharedGrid?: boolean;
+function Plot({ reference, candidate, bounds, category, showGuides, focus = null, overlay = false, sharedGrid = false, plotHeight }: {
+  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; category: FitCategory; showGuides: boolean; focus?: string | null; overlay?: boolean; sharedGrid?: boolean; plotHeight?: number;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const top = category !== 'pants';
@@ -132,7 +132,7 @@ function Plot({ reference, candidate, bounds, category, showGuides, focus = null
   const baseline = sharedGrid ? bounds.y + bounds.height - scale * 12 : Math.max(0, ...[reference, candidate].flatMap(g => g?.points.filter((_, i) => i % 2) ?? []));
   const grid = [0, .2, .4, .6, .8, 1].map(f => `M ${bounds.x * .84} ${baseline * f} H ${-bounds.x * .84}`).join(' ');
   return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Svg width="100%" height={sharedGrid ? 156 : overlay ? 285 : 210}
+    <Svg width="100%" height={plotHeight ?? (overlay ? 285 : 210)}
       viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} preserveAspectRatio="xMidYMid meet">
       <Defs>
         <LinearGradient id={id+'reference'} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -223,33 +223,35 @@ export function GarmentSizePair({ category, bounds, primary, secondary, labels }
   labels: readonly string[];
 }) {
   const [focus, setFocus] = useState(0);
+  const { width } = useWindowDimensions();
+  const plotHeight = width < 480 ? 116 : 156;
   const figures = [primary, secondary];
   const hasGuide = (i: number) => figures.every(size => size.geometry?.guides.some(guide => guide.label === labels[i]));
-  return <View style={s.group} testID="fit-size-pair-graphic">
+  return <View style={pairStyle.group} testID="fit-size-pair-graphic">
     <View style={s.focusGroup}>
-      <AppText variant="caption" muted>확대하지 않고, 확인할 실측만 강조해요.</AppText>
+      <Text style={pairStyle.label}>볼 치수</Text>
       <View style={s.focusChoices}>{labels.map((label, i) =>
         <CinematicPressable key={label} onPress={() => setFocus(i)} selected={focus === i} emphasis="compact"
           accessibilityLabel={label + ' 두 사이즈 비교'}
           surfaceStyle={[s.focusItem, focus === i && s.legendSelected]}>
-          <AppText variant="caption" center>{label}</AppText>
+          <Text style={pairStyle.control}>{label}</Text>
         </CinematicPressable>)}</View>
     </View>
-    <View style={[s.stage, s.columns]}>
+    <View style={[s.stage, s.columns, pairStyle.stage]}>
       {figures.map((size, i) => <View key={i} style={s.half} testID={i === 0 ? 'fit-pair-current' : 'fit-pair-other'}>
-        <AppText variant="caption" muted center>{i === 0 ? '지금 보는 사이즈' : '비교 사이즈'}</AppText>
-        <AppText variant="title" center>{size.label}</AppText>
+        <Text style={pairStyle.figureLabel}>{i === 0 ? '선택한 사이즈' : '비교 사이즈'}</Text>
+        <Text style={pairStyle.figureSize}>{size.label}</Text>
         {size.geometry
-          ? <Plot candidate={size.geometry} bounds={bounds} category={category} showGuides={hasGuide(focus)} focus={labels[focus]} sharedGrid/>
-          : <View style={s.pairFallback}><AppText variant="caption" muted center>도식으로 표현할 수 없는 실측이에요.</AppText></View>}
+          ? <Plot candidate={size.geometry} bounds={bounds} category={category} showGuides={hasGuide(focus)} focus={labels[focus]} sharedGrid plotHeight={plotHeight}/>
+          : <View style={[pairStyle.fallback, { minHeight: plotHeight }]}><AppText variant="caption" muted center>도식으로 표현할 수 없는 실측이에요.</AppText></View>}
       </View>)}
     </View>
-    <View style={[s.legendItem, s.legendSelected]} aria-live="polite" accessibilityLiveRegion="polite" testID="fit-pair-measurement">
-      <AppText variant="caption" muted>{labels[focus]}{!hasGuide(focus) ? ' · 수치만 표시' : ''}</AppText>
-      <AppText variant="title">{signed(secondary.measurements[focus] - primary.measurements[focus])} cm</AppText>
-      <AppText variant="caption" muted>{primary.label} {primary.measurements[focus]} → {secondary.label} {secondary.measurements[focus]} cm</AppText>
+    <View style={pairStyle.result} aria-live="polite" accessibilityLiveRegion="polite" testID="fit-pair-measurement">
+      <Text style={pairStyle.label}>{labels[focus]}{!hasGuide(focus) ? ' · 수치만 표시' : ' 차이'}</Text>
+      <Text style={pairStyle.delta}>{signed(secondary.measurements[focus] - primary.measurements[focus])} cm</Text>
+      <Text style={pairStyle.help}>{primary.label} {primary.measurements[focus]} → {secondary.label} {secondary.measurements[focus]} cm</Text>
     </View>
-    <AppText variant="caption" muted>두 그림은 같은 축척의 평면 도식이에요. 봉제선은 설명용이고, 실제 착용 모습을 예측하지 않아요.</AppText>
+    <Text style={pairStyle.help}>같은 축척의 도식 · 봉제선은 설명용 · 착용 예측 아님</Text>
   </View>;
 }
 
@@ -258,7 +260,6 @@ const s = StyleSheet.create({
   stage: { backgroundColor: t.color.canvas, borderRadius: t.radius.lg, padding: t.space.sm },
   columns: { flexDirection: 'row', gap: t.space.sm, justifyContent: 'center' },
   half: { flex: 1, minWidth: 0, gap: t.space.xs },
-  pairFallback: { height: 156, justifyContent: 'center' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
   swatch: { width: t.space.sm, height: t.space.sm, borderRadius: t.radius.pill },
   focusGroup: { gap: t.space.xs },
@@ -269,4 +270,19 @@ const s = StyleSheet.create({
   legendTarget: { flexBasis: '45%', flexGrow: 1, minWidth: 0 },
   legendSelected: { backgroundColor: t.color.selected },
   legendItem: { gap: t.space.xs, padding: t.space.md, backgroundColor: t.color.canvas, borderRadius: t.radius.md },
+});
+
+
+// Scoped to the size-pair review. App-wide text and spacing tokens are unchanged.
+const pairStyle = StyleSheet.create({
+  group: { gap: t.space.md },
+  stage: { paddingHorizontal: t.space.sm, paddingTop: t.space.md, paddingBottom: t.space.xs },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.color.ink },
+  control: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.color.ink, textAlign: 'center' },
+  figureLabel: { fontSize: 13, lineHeight: 18, color: t.color.muted, textAlign: 'center' },
+  figureSize: { fontSize: 20, lineHeight: 26, fontWeight: '600', color: t.color.ink, textAlign: 'center' },
+  result: { gap: t.space.xs, padding: t.space.lg, borderRadius: t.radius.md, backgroundColor: t.color.selected },
+  delta: { fontSize: 28, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'], color: t.color.ink },
+  help: { fontSize: 13, lineHeight: 19, color: t.color.muted },
+  fallback: { justifyContent: 'center' },
 });
