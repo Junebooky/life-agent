@@ -19,6 +19,7 @@ In a separate shell, run these scripts against the loopback server on port 8756.
 ```sh
 python3 scripts/qa/studio-directory.py
 python3 scripts/qa/playbook-delete.py
+python3 scripts/qa/inbox-delete.py
 python3 scripts/qa/playbook-provenance.py
 python3 scripts/qa/rule-provenance.py
 python3 scripts/qa/fit-product-loop.py
@@ -35,7 +36,7 @@ python3 scripts/qa/nutrition-compare.py
 python3 scripts/qa/nutrition-input-recovery.py
 ```
 
-The smoke tests cover SPA refresh and direct routes, navigation from Home and tab flows, Playbook deletion confirmation, Decision Studio filter provenance, Fit input and comparisons using public size charts, including which measurements are outside tolerance before the diagram, and nutrition calculations with three independently scaled SVG metrics. Check visible focus, readable typography and no horizontal scrolling at 320/390/430 px and desktop. Automated axe checks do not replace a manual screen reader review. Browser QA is local and must not exercise production data or accounts.
+The smoke tests cover SPA refresh and direct routes, navigation from Home and tab flows, shared Playbook and Inbox item deletion confirmation, Decision Studio filter provenance, Fit input and comparisons using public size charts, including which measurements are outside tolerance before the diagram, and nutrition calculations with three independently scaled SVG metrics. Check visible focus, readable typography and no horizontal scrolling at 320/390/430 px and desktop. Automated axe checks do not replace a manual screen reader review. Browser QA is local and must not exercise production data or accounts.
 
 ## Gates to close separately
 
@@ -50,3 +51,5 @@ The smoke tests cover SPA refresh and direct routes, navigation from Home and ta
 The original browser flow exposed three identical delete buttons and one activation removed the corresponding note immediately. The updated flow gives every delete action the title of its note as its accessible context. The first activation opens confirmation and leaves focus on Cancel. A second distinct confirmation removes only that note; the list and other notes remain unchanged.
 
 A fresh session has no saved notes. The Playbook input shows an example as guidance only; notes and the Universe knowledge count reflect explicit additions from Playbook or Inbox. A duplicate notice leaves the draft intact, and a browser refresh confirms that notes are session-only.
+
+Inbox deletion confirms the exact item and explains scope. Removing a shared item from Inbox does not alter a copied Playbook note or a previously registered Fit product or reference.
