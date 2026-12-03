@@ -1,5 +1,5 @@
 import {fitCategories,parseSizeTable,fitRanking} from './fit.mjs';
-const aliases={'사이즈':['사이즈','size','크기'],'어깨':['어깨','어깨너비','shoulder'],'가슴 단면':['가슴단면','chestwidth','chestflat'],'총장':['총장','length','총길이'],'소매 길이':['소매','소매길이','sleevelength','sleeve'],'목둘레':['목둘레','neckcircumference'],'허리 단면':['허리단면','waistwidth','waistflat'],'허벅지 단면':['허벅지단면','thighwidth'],'밑위':['밑위','rise'],'밑단 단면':['밑단단면','hemwidth']};
+const aliases={'사이즈':['사이즈','size','크기'],'어깨':['어깨','어깨너비','shoulder'],'가슴 단면':['가슴단면','chestwidth','chestflat'],'총장':['총장','length','총길이','옷길이'],'소매 길이':['소매','소매길이','sleevelength','sleeve'],'목둘레':['목둘레','neckcircumference'],'허리 단면':['허리단면','waistwidth','waistflat'],'허벅지 단면':['허벅지단면','thighwidth'],'밑위':['밑위','rise'],'밑단 단면':['밑단단면','hemwidth']};
 export function importFitTable(category,text,unit='cm'){
  const fields=fitCategories[category]?.fields;
  if(!fields||typeof text!=='string'||text.length>5000)throw new RangeError('Invalid table');

@@ -70,7 +70,7 @@ function ProductEditor({ category, onDone, sourceUrl }: { category: FitCategory;
    setPreview(importFitTable(category, table, unit));
   } catch (cause) {
    const hint = cause instanceof RangeError && cause.message.includes('가슴 단면')
-    ? '가슴 열이 둘레인지 단면인지 판매처에서 확인한 다음, 단면이라면 열 이름을 “가슴 단면”으로 바꿔주세요.'
+    ? '가슴 열이 둘레인지 단면인지 판매처에서 확인해 주세요. 옷의 가슴둘레라면 2로 나눈 값을 “가슴 단면” 열에 입력하세요. 신체 둘레는 사용하지 않아요.'
     : '표의 열이 빠지지 않았는지 확인해 주세요. 같은 사이즈를 두 번 입력할 수 없어요.';
    fail('table', '측정 열 이름, 단면 여부, 행 개수와 숫자를 확인하세요.', hint);
   }

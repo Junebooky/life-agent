@@ -20,7 +20,7 @@ function contour(p: number[], top: boolean) {
   return d + 'Z';
 }
 
-function seams(p: number[], top: boolean) {
+function seams(p: number[], top: boolean, collar: boolean) {
   'worklet';
   if (!top) {
     const inset = Math.min(1.3, p[7] * 0.025);
@@ -38,14 +38,32 @@ function seams(p: number[], top: boolean) {
   const hem = Math.min(1.6, p[11] * .035);
   const cuff = Math.min(1.4, Math.abs(p[4] - p[2]) * .13);
   const inset = Math.min(1.6, p[25] * .33);
+  if (collar) {
+    const n = Math.abs(p[0]), neckDepth = p[25], length = p[11];
+    const leftCuffX = (p[4] + p[6]) / 2, leftCuffY = (p[5] + p[7]) / 2;
+    const rightCuffX = (p[16] + p[18]) / 2, rightCuffY = (p[17] + p[19]) / 2;
+    const towardShoulder = .12, tip = neckDepth + Math.min(6, length * .08);
+    const x = (value: number, from: number, to: number) => value + (to - from) * towardShoulder;
+    const buttonRadius = Math.min(.5, n * .055);
+    const buttons = [0.15, .31, .47, .63, .79, .91].map(f => {
+      const y = tip + f * (length - tip - hem);
+      return `M ${buttonRadius} ${y} a ${buttonRadius} ${buttonRadius} 0 1 1 ${-2*buttonRadius} 0 a ${buttonRadius} ${buttonRadius} 0 1 1 ${2*buttonRadius} 0`;
+    }).join(' ');
+    return `M ${p[10]+.5} ${length-hem} H ${p[12]-.5}
+      M ${x(p[4],leftCuffX,p[2])} ${x(p[5],leftCuffY,p[3])} L ${x(p[6],leftCuffX,p[2])} ${x(p[7],leftCuffY,p[3])}
+      M ${x(p[16],rightCuffX,p[20])} ${x(p[17],rightCuffY,p[21])} L ${x(p[18],rightCuffX,p[20])} ${x(p[19],rightCuffY,p[21])}
+      M ${-n} .6 L ${-n*.66} ${tip} L 0 ${neckDepth+1} L ${n*.66} ${tip} L ${n} .6
+      M -1.3 ${neckDepth+2} V ${length-hem} M 1.3 ${neckDepth+2} V ${length-hem}
+      ${buttons}`;
+  }
   return `M ${p[10] + .5} ${p[11] - hem} H ${p[12] - .5}
     M ${p[4] + cuff} ${p[5] - cuff} L ${p[6] + cuff} ${p[7] - cuff}
     M ${p[18] - cuff} ${p[19] - cuff} L ${p[16] - cuff} ${p[17] - cuff}
     M ${p[0] - inset} ${p[1] + .3} Q 0 ${p[25] * 2 + 2.5} ${p[22] + inset} ${p[23] + .3}`;
 }
 
-function Outfit({ geometry, top, color, fill, ghost, stroke }: {
-  geometry: FitGeometry; top: boolean; color: string; fill: string; ghost: boolean; stroke: number;
+function Outfit({ geometry, top, collar, color, fill, ghost, stroke }: {
+  geometry: FitGeometry; top: boolean; collar: boolean; color: string; fill: string; ghost: boolean; stroke: number;
 }) {
   const points = useSharedValue(geometry.points);
   const reduced = useSystemReducedMotion();
@@ -56,13 +74,13 @@ function Outfit({ geometry, top, color, fill, ghost, stroke }: {
     return () => cancelAnimation(points);
   }, [geometry.points, ghost, reduced, points]);
   const outline = useAnimatedProps(() => ({ d: contour(points.value, top) }));
-  const detail = useAnimatedProps(() => ({ d: seams(points.value, top) }));
+  const detail = useAnimatedProps(() => ({ d: seams(points.value, top, collar) }));
   return <>
     <AnimatedPath testID={ghost ? 'fit-reference-outline' : 'fit-solid-outline'}
       d={contour(geometry.points, top)} animatedProps={outline} stroke={color} fill={fill}
       strokeWidth={stroke} strokeLinejoin="round" strokeDasharray={ghost ? [stroke * 2.4, stroke * 1.8] : undefined}
       fillOpacity={ghost ? .20 : .73}/>
-    {!ghost && <AnimatedPath testID="fit-construction-detail" d={seams(geometry.points, top)} animatedProps={detail}
+    {!ghost && <AnimatedPath testID="fit-construction-detail" d={seams(geometry.points, top, collar)} animatedProps={detail}
       fill="none" stroke={color} strokeWidth={stroke * .64} strokeOpacity={.63} strokeLinecap="round"/>}
   </>;
 }
@@ -104,10 +122,12 @@ function MeasurementGuide({ guide, index, scale, emphasis }: {
   </AnimatedGuide>;
 }
 
-function Plot({ reference, candidate, bounds, top, showGuides, focus = null, overlay = false }: {
-  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; top: boolean; showGuides: boolean; focus?: string | null; overlay?: boolean;
+function Plot({ reference, candidate, bounds, category, showGuides, focus = null, overlay = false }: {
+  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; category: FitCategory; showGuides: boolean; focus?: string | null; overlay?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const top = category !== 'pants';
+  const collar = category === 'shirt';
   const scale = bounds.width / 300;
   const baseline = Math.max(0, ...[reference, candidate].flatMap(g => g?.points.filter((_, i) => i % 2) ?? []));
   const grid = [0, .2, .4, .6, .8, 1].map(f => `M ${bounds.x * .84} ${baseline * f} H ${-bounds.x * .84}`).join(' ');
@@ -125,8 +145,8 @@ function Plot({ reference, candidate, bounds, top, showGuides, focus = null, ove
       <Path d={grid} stroke={t.color.silver} strokeWidth={scale * .45} fill="none"/>
       <Path d={`M 0 ${bounds.y+2} V ${bounds.y+bounds.height-2}`} stroke={t.color.silver}
         strokeWidth={scale * .6} strokeDasharray={[scale * 2, scale * 3]}/>
-      {candidate && <Outfit geometry={candidate} top={top} color={t.fit.candidate} fill={`url(#${id}candidate)`} ghost={false} stroke={scale * 1.45}/>}
-      {reference && <Outfit geometry={reference} top={top} color={t.fit.reference} fill={`url(#${id}reference)`} ghost={overlay} stroke={scale * 1.3}/>}
+      {candidate && <Outfit geometry={candidate} top={top} collar={collar} color={t.fit.candidate} fill={`url(#${id}candidate)`} ghost={false} stroke={scale * 1.45}/>}
+      {reference && <Outfit geometry={reference} top={top} collar={collar} color={t.fit.reference} fill={`url(#${id}reference)`} ghost={overlay} stroke={scale * 1.3}/>}
       {showGuides && (candidate ?? reference)?.guides.map((guide, i) =>
         <MeasurementGuide guide={guide} index={i} scale={scale} key={guide.label}
           emphasis={focus === null ? 'normal' : focus === guide.label ? 'focused' : 'muted'}/>)}
@@ -164,10 +184,10 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
         </View> : null)}</View>
     </View>}
     <View style={s.stage} testID={mode === 'overlay' ? 'fit-visual-overlay' : 'fit-visual-side'}>
-      {mode === 'overlay' ? <Plot reference={reference} candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} focus={focus} overlay/> :
+      {mode === 'overlay' ? <Plot reference={reference} candidate={candidate} bounds={bounds} category={category} showGuides={guides==='on'} focus={focus} overlay/> :
         <View style={s.columns}>
-          <View style={s.half}><Plot reference={reference} bounds={bounds} top={top} showGuides={guides==='on' && focus !== null} focus={focus}/><AppText variant="caption" center>기준 의류</AppText></View>
-          <View style={s.half}><Plot candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} focus={focus}/><AppText variant="caption" center>후보 {size}</AppText></View>
+          <View style={s.half}><Plot reference={reference} bounds={bounds} category={category} showGuides={guides==='on' && focus !== null} focus={focus}/><AppText variant="caption" center>기준 의류</AppText></View>
+          <View style={s.half}><Plot candidate={candidate} bounds={bounds} category={category} showGuides={guides==='on'} focus={focus}/><AppText variant="caption" center>후보 {size}</AppText></View>
         </View>}
     </View>
     <View style={s.columns}>
@@ -185,7 +205,7 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
         {!onDiagram && <AppText variant="caption" muted>수치만 표시</AppText>}
       </View>;
     })}</View>}
-    <AppText variant="caption" muted>{top ? '같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이에요.' : '같은 축척의 평면 도식이에요. 봉제선·주머니 모양은 설명용이에요.'} 실제 착용 모습은 아니에요.</AppText>
+    <AppText variant="caption" muted>{category === 'shirt' ? '같은 축척의 평면 도식이에요. 칼라·단추·커프스 모양은 설명용이에요.' : top ? '같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이에요.' : '같은 축척의 평면 도식이에요. 봉제선·주머니 모양은 설명용이에요.'} 실제 착용 모습은 아니에요.</AppText>
   </View>;
 }
 
