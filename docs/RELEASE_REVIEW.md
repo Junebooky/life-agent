@@ -21,6 +21,7 @@ python3 scripts/qa/studio-directory.py
 python3 scripts/qa/playbook-delete.py
 python3 scripts/qa/playbook-provenance.py
 python3 scripts/qa/fit-product-loop.py
+python3 scripts/qa/fit-body-circumference.py
 python3 scripts/qa/fit-musinsa-size-table.py
 python3 scripts/qa/fit-musinsa-pants-table.py
 python3 scripts/qa/fit-press-feedback.py
