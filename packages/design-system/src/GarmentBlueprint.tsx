@@ -23,10 +23,16 @@ function seams(p: number[], top: boolean) {
   'worklet';
   if (!top) {
     const inset = Math.min(1.3, p[7] * 0.025);
+    const waist = Math.abs(p[0]), rise = p[13];
+    const waistBand = Math.min(2.6, rise * .12);
+    const pocketY = Math.min(12, rise * .44);
     return `M ${p[0] * .94} ${inset} H ${p[2] * .94}
       M ${p[6]} ${p[7] - inset} H ${p[8]}
       M ${p[16]} ${p[17] - inset} H ${p[18]}
-      M 0 0 V ${p[13] * .33}`;
+      M ${-waist * .96} ${waistBand} H ${waist * .96}
+      M ${-waist * .74} ${waistBand} Q ${-waist * .63} ${pocketY * .8} ${-waist * .91} ${pocketY}
+      M ${waist * .74} ${waistBand} Q ${waist * .63} ${pocketY * .8} ${waist * .91} ${pocketY}
+      M 0 0 V ${rise * .33}`;
   }
   const hem = Math.min(1.6, p[11] * .035);
   const cuff = Math.min(1.4, Math.abs(p[4] - p[2]) * .13);
@@ -81,7 +87,7 @@ function MeasurementGuide({ guide, index, scale }: { guide: FitGuide; index: num
   }, [x1, x2, y1, y2, coords, reduced]);
   const line = useAnimatedProps(() => ({ d: guideShape(coords.value, scale * 2.9) }));
   const label = useAnimatedProps(() => ({
-    x: (coords.value[0] + coords.value[2]) / 2 - (index === 2 ? 4 * scale : 0),
+    x: (coords.value[0] + coords.value[2]) / 2 - (Math.abs(coords.value[2] - coords.value[0]) < .01 ? 4 * scale : 0),
     y: (coords.value[1] + coords.value[3]) / 2 - 3 * scale,
   }));
   return <>
@@ -152,7 +158,7 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
         <AppText variant="title">{signed(values[i] - referenceValues[i])} cm</AppText>
         <AppText variant="caption" muted>{referenceValues[i]} → {values[i]} cm</AppText>
       </View>)}</View>}
-    <AppText variant="caption" muted>같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이며 실제 착용 모습은 아니에요.</AppText>
+    <AppText variant="caption" muted>{top ? '같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이에요.' : '같은 축척의 평면 도식이에요. 봉제선·주머니 모양은 설명용이에요.'} 실제 착용 모습은 아니에요.</AppText>
   </View>;
 }
 
