@@ -158,7 +158,7 @@ with sync_playwright() as pw:
         else:
             assert samples <= 2, f'Reduced motion unexpectedly interpolated: {samples}'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        focus = page.get_by_test_id('fit-measure-value-0').get_by_role('button')
+        focus = page.get_by_test_id('fit-measure-choice-0').get_by_role('button')
         focus.click()
         expect(focus).to_have_attribute('aria-pressed', 'true')
         expect(plot.get_by_test_id('fit-guide-0-focused')).to_have_count(1)

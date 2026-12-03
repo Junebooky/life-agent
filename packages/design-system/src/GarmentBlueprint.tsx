@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useCinematicValue, useSystemReducedMotion } from '@life/motion';
@@ -146,8 +146,23 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
   const [guides, setGuides] = useState('on');
   const [focus, setFocus] = useState<string | null>(null);
   const top = category !== 'pants';
+  const hasGuide = (label: string) => candidate.guides.some(guide => guide.label === label);
   return <View style={s.group}>
     <SegmentedControl items={[{label:'겹쳐 보기',value:'overlay'},{label:'나란히 보기',value:'side'}]} value={mode} onChange={setMode}/>
+    <SegmentedControl items={[{label:'측정선 표시',value:'on'},{label:'형태만 보기',value:'off'}]} value={guides} onChange={setGuides}/>
+    {guides === 'on' && <View style={s.focusGroup} testID="fit-measure-choices">
+      <View aria-live="polite" accessibilityLiveRegion="polite">
+        <AppText variant="caption" muted>{focus ? '강조: ' + focus + ' · 다시 누르면 전체 표시' : '강조할 측정선을 선택하세요.'}</AppText>
+      </View>
+      <View style={s.focusChoices}>{labels.map((label, i) => hasGuide(label) ?
+        <View key={label} testID={`fit-measure-choice-${i}`}>
+          <CinematicPressable selected={focus === label} accessibilityLabel={(i + 1) + '. ' + label + ' 측정선'}
+            onPress={() => setFocus(previous => previous === label ? null : label)}
+            surfaceStyle={[s.focusItem, focus === label && s.legendSelected]} emphasis="compact">
+            <AppText variant="caption" center>{(i + 1) + '. ' + label}</AppText>
+          </CinematicPressable>
+        </View> : null)}</View>
+    </View>}
     <View style={s.stage} testID={mode === 'overlay' ? 'fit-visual-overlay' : 'fit-visual-side'}>
       {mode === 'overlay' ? <Plot reference={reference} candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} focus={focus} overlay/> :
         <View style={s.columns}>
@@ -159,30 +174,17 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
       <View style={s.legend}><View style={[s.swatch,{backgroundColor:t.fit.reference}]}/><AppText variant="caption" muted>기준 의류</AppText></View>
       <View style={s.legend}><View style={[s.swatch,{backgroundColor:t.fit.candidate}]}/><AppText variant="caption" muted>후보 {size}</AppText></View>
     </View>
-    <SegmentedControl items={[{label:'측정선 표시',value:'on'},{label:'형태만 보기',value:'off'}]} value={guides} onChange={setGuides}/>
-    {guides === 'on' && <>
-      <View aria-live="polite" accessibilityLiveRegion="polite">
-        <AppText variant="caption" muted>{focus ? '강조: ' + focus + ' · 다시 누르면 전체 표시' : '항목을 누르면 도식의 해당 측정선이 강조돼요.'}</AppText>
-      </View>
-      <View style={s.legendGrid}>{labels.map((label, i) => {
-        const onDiagram = candidate.guides.some(guide => guide.label === label);
-        const selected = focus === label;
-        const difference = signed(values[i] - referenceValues[i]);
-        const content = <>
-          <AppText variant="caption" muted>{onDiagram ? (i + 1) + '. ' : ''}{label}</AppText>
-          <AppText variant="title">{difference} cm</AppText>
-          <AppText variant="caption" muted>{referenceValues[i]} → {values[i]} cm</AppText>
-        </>;
-        return <View key={label} style={s.legendTarget} testID={`fit-measure-value-${i}`}>
-          {onDiagram ? <CinematicPressable selected={selected}
-            accessibilityLabel={Platform.OS === 'web' ? undefined : label + ' 측정선, 차이 ' + difference + ' cm'}
-            onPress={() => setFocus(previous => previous === label ? null : label)}
-            surfaceStyle={[s.legendItem, selected && s.legendSelected]} emphasis="compact">
-            {content}
-          </CinematicPressable> : <View style={s.legendItem}>{content}<AppText variant="caption" muted>수치만 표시</AppText></View>}
-        </View>;
-      })}</View>
-    </>}
+    {guides === 'on' && <View style={s.legendGrid}>{labels.map((label, i) => {
+      const onDiagram = hasGuide(label);
+      const difference = signed(values[i] - referenceValues[i]);
+      return <View key={label} testID={`fit-measure-value-${i}`}
+        style={[s.legendTarget, s.legendItem, focus === label && s.legendSelected]}>
+        <AppText variant="caption" muted>{onDiagram ? (i + 1) + '. ' : ''}{label}</AppText>
+        <AppText variant="title">{difference} cm</AppText>
+        <AppText variant="caption" muted>{referenceValues[i]} → {values[i]} cm</AppText>
+        {!onDiagram && <AppText variant="caption" muted>수치만 표시</AppText>}
+      </View>;
+    })}</View>}
     <AppText variant="caption" muted>{top ? '같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이에요.' : '같은 축척의 평면 도식이에요. 봉제선·주머니 모양은 설명용이에요.'} 실제 착용 모습은 아니에요.</AppText>
   </View>;
 }
@@ -194,6 +196,10 @@ const s = StyleSheet.create({
   half: { flex: 1, minWidth: 0, gap: t.space.xs },
   legend: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
   swatch: { width: t.space.sm, height: t.space.sm, borderRadius: t.radius.pill },
+  focusGroup: { gap: t.space.xs },
+  focusChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs },
+  focusItem: { minWidth: 44, minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space.sm,
+    backgroundColor: t.color.canvas, borderRadius: t.radius.pill },
   legendGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   legendTarget: { flexBasis: '45%', flexGrow: 1, minWidth: 0 },
   legendSelected: { backgroundColor: t.color.selected },

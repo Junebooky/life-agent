@@ -26,6 +26,7 @@ python3 scripts/qa/fit-input-recovery.py
 python3 scripts/qa/fit-musinsa-size-table.py
 python3 scripts/qa/fit-musinsa-pants-table.py
 python3 scripts/qa/fit-press-feedback.py
+python3 scripts/qa/fit-diagram-focus.py
 python3 scripts/qa/live-motion.py
 python3 scripts/qa/nutrition-compare.py
 ```

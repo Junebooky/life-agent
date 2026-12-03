@@ -70,7 +70,7 @@ with sync_playwright() as pw:
         if args.screenshot and width == 320:
             page.get_by_test_id('fit-size-choices').evaluate("el => { el.scrollIntoView({block:'start'}); const parent = el.parentElement; for (let p = parent; p; p = p.parentElement) if (p.scrollTop > 0) { p.scrollTop -= 58; break; } }")
             page.screenshot(path=args.screenshot)
-        focus = page.get_by_test_id('fit-measure-value-2').get_by_role('button')
+        focus = page.get_by_test_id('fit-measure-choice-2').get_by_role('button')
         focus.click()
         expect(focus).to_have_attribute('aria-pressed', 'true')
         expect(plot.get_by_test_id('fit-guide-2-focused')).to_have_count(1)
