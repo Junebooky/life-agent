@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Card, Field, GlassButton, InsightCard, SectionHeading, SegmentedControl, tokens as t } from '@life/design-system';
+import { AppText, Card, ComparisonResultGraphic, Field, GlassButton, InsightCard, SectionHeading, SegmentedControl, tokens as t } from '@life/design-system';
 import { nutritionFromLabel, type NutritionBasis, type NutritionComparison } from '@life/domain';
 
 type Draft = { name: string; packageGrams: string; proteinGrams: string; sugarGrams: string; priceWon: string; basis: NutritionBasis };
@@ -68,6 +68,10 @@ export function NutritionCompare() {
     <GlassButton label="입력값으로 비교" onPress={compare}/>
     {result ? <>
       <SectionHeading title="같은 기준으로 비교" detail="직접 입력한 영양표 기준 · 소수점 한 자리까지 표시"/>
+      <ComparisonResultGraphic title="100g당 단백질" unit="g" values={[
+        { label: result[0].name, value: result[0].proteinPer100g },
+        { label: result[1].name, value: result[1].proteinPer100g },
+      ]}/>
       {result.map((item, index) => <Card key={index} tone="frosted">
         <AppText variant="title">{item.name}</AppText>
         <AppText>100g당 단백질 {item.proteinPer100g.toFixed(1)}g</AppText>

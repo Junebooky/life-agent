@@ -16,6 +16,7 @@ export { IntelligenceOrb, type OrbState } from './IntelligenceOrb';
 import { tokens as t } from './tokens';
 import { NativeGlassButton, type GlassButtonProps } from './NativeGlassButton';
 export { tokens } from './tokens';
+export { ComparisonResultGraphic } from './ComparisonResultGraphic';
 type Variant = 'display' | 'heading' | 'title' | 'body' | 'caption';
 export function AppText({ children, variant = 'body', muted = false, center = false }: { children: ReactNode; variant?: Variant; muted?: boolean; center?: boolean }) {
   return <Text style={{ color: muted ? t.color.muted : t.color.ink, fontSize: t.type[variant], fontWeight: variant === 'display' ? t.weight.light : t.weight.regular, letterSpacing: variant === 'display' ? -1.5 : variant === 'heading' ? -0.5 : 0, lineHeight: t.type[variant] * 1.35, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
@@ -102,7 +103,13 @@ export function Field(props: TextInputProps) {
   return <TextInput placeholderTextColor={t.color.muted} {...props} style={[s.field, props.style]} />;
 }
 export function Row({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={s.row}><View style={s.flex}><AppText>{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></View><Chevron muted/></Pressable>;
+  const motion = usePressMotion(t.motion.press, 0.985);
+  return <Animated.View style={motion.style}>
+    <Pressable accessibilityRole="button" onPress={onPress} onPressIn={motion.onPressIn} onPressOut={motion.onPressOut} style={s.row}>
+      <View style={s.flex}><AppText>{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></View>
+      <Chevron muted/>
+    </Pressable>
+  </Animated.View>;
 }
 export function InsightCard({ title, body }: { title: string; body: string }) {
   return <Card><AppText variant="caption" muted>PERSONAL INSIGHT</AppText><AppText variant="title">{title}</AppText><AppText muted>{body}</AppText></Card>;

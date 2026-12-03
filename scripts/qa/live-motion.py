@@ -1,5 +1,6 @@
 """Check that an already-open app responds to web reduced-motion changes."""
 import argparse
+import re
 
 from playwright.sync_api import sync_playwright
 
@@ -32,4 +33,17 @@ with sync_playwright() as p:
         page.emulate_media(reduced_motion='no-preference')
         page.wait_for_function(moving, arg=handle)
         print(f'PASS: initial {start}; live reduction stops the orb, and opting out restores it', flush=True)
+        if start == 'no-preference':
+            row = page.get_by_role('button', name=re.compile('^Life Inbox'))
+            row.scroll_into_view_if_needed()
+            hit = row.bounding_box()
+            motion = row.locator('..').element_handle()
+            page.mouse.move(hit['x'] + hit['width'] / 2, hit['y'] + hit['height'] / 2)
+            page.mouse.down()
+            page.wait_for_function("el => new DOMMatrix(getComputedStyle(el).transform).a < 0.995", arg=motion)
+            page.emulate_media(reduced_motion='reduce')
+            page.wait_for_function("el => new DOMMatrix(getComputedStyle(el).transform).a === 1", arg=motion)
+            page.mouse.move(0, 0)
+            page.mouse.up()
+            print('PASS: a shared row responds smoothly to press and snaps to rest on reduced motion', flush=True)
         context.close()
