@@ -62,3 +62,7 @@ Fit reset follows the same cancel-first confirmation. Verify that confirming cle
 ## Size-to-size Fit comparison
 
 Use a confirmed product table with at least two sizes. The original reference comparison remains the default. The two-size view uses a common viewport, grid and geometry for both candidates; selecting a measurement updates the signed difference from the left size to the right size. Undrawable or unverified seam details do not become fitting predictions. Verify distinct choices after a product change, correct source values, keyboard focus, reduced motion, readable narrow layouts and a return to the original reference comparison.
+
+From the two-size view, select the alternative explicitly. When using a real registered product, open the chosen-size experience form with blank measurement fields; saving uses newly entered measurements, not the retailer table. Explicitly promoting that recorded experience selects it as a reference. Canceling creates no experience, and example products cannot be recorded.
+
+To package a portable review of the public size-table example, run the pair test with `--capture /tmp/fit-review.json`, then run `python3 scripts/qa/export-size-pair-review.py /tmp/fit-review.json /tmp`. The HTML changes the displayed comparison between L and XL, and the SVG replays the app's captured L-to-XL outlines with a reduced-motion still. Both are examples, not an app preview or a release approval.
