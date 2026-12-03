@@ -9,3 +9,5 @@ export type { FitCategory, FitCandidate, FitRank } from './fit.mjs';
 
 export {garmentGeometry,fitGeometryBounds} from './fitGeometry.mjs';
 export type {FitGeometry,FitBounds,FitGuide} from './fitGeometry.mjs';
+
+export {bodyEase,parseBodyCircumference} from './bodyEase.mjs';

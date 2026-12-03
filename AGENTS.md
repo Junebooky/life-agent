@@ -42,3 +42,6 @@
 - Experience may become a reference only by explicit user action. No inferred preferences, automatic product scraping, or persistence claims until implemented.
 
 - Measurement-first does not mean text-only: fit analysis must lead with same-scale garment diagrams, overlap/side-by-side and measured guides. Use lightweight animated vectors, mark unmeasured construction details as illustrative, and fall back to numeric analysis for unsupported geometry. No physical fit claim.
+
+## Simple Fit
+- Keep the primary purchase flow focused on a favorite garment or explicit body circumference, candidate size and immediate visual comparison. Move optional weighting and experience tools out of the main decision flow; no elaborate garment rendering. Body ease is approximate twice flat garment width minus a separately entered body circumference, never a calibrated fit score or body simulation. Do not populate personal body measurements with fixtures. No new runtime libraries for this refinement.

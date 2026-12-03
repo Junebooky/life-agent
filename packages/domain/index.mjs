@@ -33,3 +33,5 @@ export function parseGarmentMeasurements(values) {
 export { fitCategories, normalizeFitValues, parseSizeTable, fitRanking } from './fit.mjs';
 
 export {garmentGeometry,fitGeometryBounds} from './fitGeometry.mjs';
+
+export {bodyEase,parseBodyCircumference} from './bodyEase.mjs';
