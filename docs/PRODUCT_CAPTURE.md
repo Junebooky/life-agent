@@ -6,3 +6,17 @@
 Selected favorite reference is retained per category. Importing a real product starts with empty fields rather than copying fixture measurements. Existing product replacement is disclosed.
 
 An Inbox link with an exact match in the current user-entered Fit size tables offers the saved comparison for each matching category. It does not read the site or infer shared product identity across different URLs. Unmatched links still hand off only the local capture ID and open the explicit input and confirmation flow. Removing or changing a Fit product removes the derived match without new persistence or duplication.
+
+## Live retailer smoke test: NOMANUAL crop t-shirt
+Source: [Musinsa product 5849432](https://www.musinsa.com/products/5849432) and [the brand's own size guide](https://nomanual-shop.com/product/detail.html?product_no=4211). Manually verified on 2026-12-04 KST. The retail product and its published measurements are real; the entered reference garment (47 / 52 / 63 / 23 cm in application order) is synthetic and is not a personal measurement.
+
+The published order is length, shoulder, chest, and arm. The browser fixture labels these as total length, shoulder width, flat chest width, and sleeve length; a bare ambiguous `Chest` header must be rejected instead of silently interpreted. Confirmation of the measurement conventions must be explicit.
+
+| Size | Shoulder (cm) | Flat chest (cm) | Length (cm) | Sleeve (cm) |
+| --- | ---: | ---: | ---: | ---: |
+| S | 45 | 50 | 60.5 | 22 |
+| M | 47 | 52 | 62.5 | 23 |
+| L | 49 | 54 | 64.5 | 24 |
+| XL | 51 | 56 | 66.5 | 25 |
+
+Run `python scripts/qa/fit-musinsa-size-table.py` with the local Expo web export and Playwright Chromium. It enters all four rows in the application, verifies consent and ranking, compares M and XL, asserts the reference and SVG scale do not change, verifies interpolation/no motion, validates side-by-side views and checks source retention and opt-in local restore. The retailer is not scraped by the app, and the fixture is not bundled as app sample data.

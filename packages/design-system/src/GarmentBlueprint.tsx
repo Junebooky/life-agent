@@ -1,38 +1,168 @@
-import React,{useEffect,useState} from 'react';
-import {View,StyleSheet} from 'react-native';
-import Svg,{Path,Line,Text as SvgText,Defs,LinearGradient,Stop} from 'react-native-svg';
-import Animated,{useAnimatedProps,ReduceMotion,useSharedValue,withTiming,Easing} from 'react-native-reanimated';
+import { useEffect, useId, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSystemReducedMotion } from '@life/motion';
-import {tokens as t} from './tokens';
-import type {FitGeometry,FitBounds} from '@life/domain';
-import {AppText,SegmentedControl} from './index';
-const AnimatedPath=Animated.createAnimatedComponent(Path);
-function path(points:readonly number[]){'worklet';let d='';for(let i=0;i<points.length;i+=2)d+=(i===0?'M':'L')+points[i]+' '+points[i+1]+' ';return d+'Z';}
-function Outline({geometry,color,animated=false,fill,strokeWidth,dashed=false}:{geometry:FitGeometry;color:string;animated?:boolean;fill:string;strokeWidth:number;dashed?:boolean}){
- const points=useSharedValue(geometry.points),reduced=useSystemReducedMotion();
- useEffect(()=>{points.value=animated&&!reduced?withTiming(geometry.points,{duration:t.motion.transition,easing:Easing.out(Easing.cubic),reduceMotion:ReduceMotion.Never}):geometry.points;},[geometry.points,animated,reduced,points]);
- const props=useAnimatedProps(()=>({d:path(points.value)}));
- return <AnimatedPath animatedProps={props} d={path(geometry.points)} stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" strokeDasharray={dashed?[strokeWidth*3,strokeWidth*2]:undefined} fill={fill} fillOpacity={dashed?.07:.28}/>;
+import type { FitBounds, FitCategory, FitGeometry, FitGuide } from '@life/domain';
+import { AppText, SegmentedControl } from './index';
+import { tokens as t } from './tokens';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedLabel = Animated.createAnimatedComponent(SvgText);
+
+function contour(p: number[], top: boolean) {
+  'worklet';
+  const last = top ? p.length - 2 : p.length;
+  let d = '';
+  for (let i = 0; i < last; i += 2) d += (i ? 'L' : 'M') + p[i] + ' ' + p[i + 1] + ' ';
+  if (top) d += 'Q 0 ' + p[25] * 2 + ' ' + p[0] + ' ' + p[1] + ' ';
+  return d + 'Z';
 }
-function Plot({reference,candidate,bounds,showGuides,overlay=false}:{reference?:FitGeometry;candidate?:FitGeometry;bounds:FitBounds;showGuides:boolean;overlay?:boolean}){
- const u=bounds.width/300,guideColor='#6F687D',g=candidate??reference;
- const labels=g?.guides??[];
- return <Svg width="100%" height={overlay?285:210} viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} preserveAspectRatio="xMidYMid meet">
-  {[-.5,0,.5].map(f=><Line key={f} x1={bounds.width*f*.7} x2={bounds.width*f*.7} y1={bounds.y+2} y2={bounds.y+bounds.height-2} stroke={t.color.silver} strokeWidth={u*.5} strokeDasharray={[u*2,u*4]}/>)}
-  {reference&&<Outline geometry={reference} color="#777783" fill="#BFC0CB" strokeWidth={u*1.3} dashed={overlay}/>}
-  {candidate&&<Outline geometry={candidate} color="#8E7DA8" fill="#C2B7D2" strokeWidth={u*1.6} animated/>}
-  {showGuides&&labels.map((l,i)=>{const dx=l.x2-l.x1,dy=l.y2-l.y1,len=Math.hypot(dx,dy)||1,nx=-dy/len*u*3,ny=dx/len*u*3;return <React.Fragment key={l.label}><Line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={guideColor} strokeWidth={u*.9}/><Line x1={l.x1-nx} y1={l.y1-ny} x2={l.x1+nx} y2={l.y1+ny} stroke={guideColor} strokeWidth={u*.9}/><Line x1={l.x2-nx} y1={l.y2-ny} x2={l.x2+nx} y2={l.y2+ny} stroke={guideColor} strokeWidth={u*.9}/><SvgText x={(l.x1+l.x2)/2+nx*2} y={(l.y1+l.y2)/2-ny*2-u*2} fontSize={u*10} fill={guideColor} textAnchor="middle">{String(i+1)}</SvgText></React.Fragment>;})}
- </Svg>;
+
+function seams(p: number[], top: boolean) {
+  'worklet';
+  if (!top) {
+    const inset = Math.min(1.3, p[7] * 0.025);
+    return `M ${p[0] * .94} ${inset} H ${p[2] * .94}
+      M ${p[6]} ${p[7] - inset} H ${p[8]}
+      M ${p[16]} ${p[17] - inset} H ${p[18]}
+      M 0 0 V ${p[13] * .33}`;
+  }
+  const hem = Math.min(1.6, p[11] * .035);
+  const cuff = Math.min(1.4, Math.abs(p[4] - p[2]) * .13);
+  const inset = Math.min(1.6, p[25] * .33);
+  return `M ${p[10] + .5} ${p[11] - hem} H ${p[12] - .5}
+    M ${p[4] + cuff} ${p[5] - cuff} L ${p[6] + cuff} ${p[7] - cuff}
+    M ${p[18] - cuff} ${p[19] - cuff} L ${p[16] - cuff} ${p[17] - cuff}
+    M ${p[0] - inset} ${p[1] + .3} Q 0 ${p[25] * 2 + 2.5} ${p[22] + inset} ${p[23] + .3}`;
 }
-export function GarmentBlueprint({reference,candidate,bounds,labels,values,size}:{reference:FitGeometry;candidate:FitGeometry;bounds:FitBounds;labels:readonly string[];values:readonly number[];size:string}){
- const [mode,setMode]=useState('overlay'),[guides,setGuides]=useState('on');
- return <View style={s.group}>
-  <SegmentedControl items={[{label:'겹쳐 보기',value:'overlay'},{label:'나란히 보기',value:'side'}]} value={mode} onChange={setMode}/>
-  <View style={s.stage}>{mode==='overlay'?<Plot reference={reference} candidate={candidate} bounds={bounds} showGuides={guides==='on'} overlay/>:<View style={s.columns}><View style={s.half}><Plot reference={reference} bounds={bounds} showGuides={false}/><AppText variant="caption" center>기준 의류</AppText></View><View style={s.half}><Plot candidate={candidate} bounds={bounds} showGuides={guides==='on'}/><AppText variant="caption" center>후보 {size}</AppText></View></View>}</View>
-  <View style={s.columns}><View style={s.legend}><View style={[s.swatch,{backgroundColor:'#777783'}]}/><AppText variant="caption">기준 의류</AppText></View><View style={s.legend}><View style={[s.swatch,{backgroundColor:'#8E7DA8'}]}/><AppText variant="caption">후보 {size}</AppText></View></View>
-  <SegmentedControl items={[{label:'측정선 표시',value:'on'},{label:'형태만 보기',value:'off'}]} value={guides} onChange={setGuides}/>
-  {guides==='on'&&<View style={s.legendGrid}>{labels.map((l,i)=><View key={l} style={s.legendItem}><AppText variant="caption" muted>{i+1}. {l}</AppText><AppText variant="title">{values[i]} cm</AppText></View>)}</View>}
-  <AppText variant="caption" muted>동일 축척 · 평면 실측 도식. 입력하지 않은 패턴, 목선, 소매 각도는 설명용입니다. 목둘레는 수치로만 표시합니다. 실제 착용 모습이 아닙니다.</AppText>
- </View>;
+
+function Outfit({ geometry, top, color, fill, ghost, stroke }: {
+  geometry: FitGeometry; top: boolean; color: string; fill: string; ghost: boolean; stroke: number;
+}) {
+  const points = useSharedValue(geometry.points);
+  const reduced = useSystemReducedMotion();
+  useEffect(() => {
+    points.value = reduced || ghost ? geometry.points : withTiming(geometry.points, {
+      duration: t.motion.transition, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never,
+    });
+    return () => cancelAnimation(points);
+  }, [geometry.points, ghost, reduced, points]);
+  const outline = useAnimatedProps(() => ({ d: contour(points.value, top) }));
+  const detail = useAnimatedProps(() => ({ d: seams(points.value, top) }));
+  return <>
+    <AnimatedPath testID={ghost ? 'fit-reference-outline' : 'fit-solid-outline'}
+      d={contour(geometry.points, top)} animatedProps={outline} stroke={color} fill={fill}
+      strokeWidth={stroke} strokeLinejoin="round" strokeDasharray={ghost ? [stroke * 2.4, stroke * 1.8] : undefined}
+      fillOpacity={ghost ? .20 : .73}/>
+    {!ghost && <AnimatedPath testID="fit-construction-detail" d={seams(geometry.points, top)} animatedProps={detail}
+      fill="none" stroke={color} strokeWidth={stroke * .64} strokeOpacity={.63} strokeLinecap="round"/>}
+  </>;
 }
-const s=StyleSheet.create({group:{gap:t.space.md},stage:{backgroundColor:t.color.canvas,borderRadius:t.radius.lg,padding:t.space.sm},columns:{flexDirection:'row',gap:t.space.md,justifyContent:'center'},half:{flex:1,minWidth:0},legend:{flexDirection:'row',alignItems:'center',gap:t.space.xs},swatch:{width:16,height:4,borderRadius:2},legendGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.md},legendItem:{flexBasis:'44%',flexGrow:1,gap:t.space.xs}});
+
+function guideShape([x1, y1, x2, y2]: number[], tick: number) {
+  'worklet';
+  const length = Math.max(Math.hypot(x2 - x1, y2 - y1), 1);
+  const dx = -(y2 - y1) / length * tick;
+  const dy = (x2 - x1) / length * tick;
+  return `M ${x1} ${y1} L ${x2} ${y2} M ${x1-dx} ${y1-dy} L ${x1+dx} ${y1+dy} M ${x2-dx} ${y2-dy} L ${x2+dx} ${y2+dy}`;
+}
+
+function MeasurementGuide({ guide, index, scale }: { guide: FitGuide; index: number; scale: number }) {
+  const { x1, y1, x2, y2 } = guide;
+  const coords = useSharedValue([x1, y1, x2, y2]);
+  const reduced = useSystemReducedMotion();
+  useEffect(() => {
+    const next = [x1, y1, x2, y2];
+    coords.value = reduced ? next : withTiming(next, {
+      duration: t.motion.transition, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never,
+    });
+    return () => cancelAnimation(coords);
+  }, [x1, x2, y1, y2, coords, reduced]);
+  const line = useAnimatedProps(() => ({ d: guideShape(coords.value, scale * 2.9) }));
+  const label = useAnimatedProps(() => ({
+    x: (coords.value[0] + coords.value[2]) / 2 - (index === 2 ? 4 * scale : 0),
+    y: (coords.value[1] + coords.value[3]) / 2 - 3 * scale,
+  }));
+  return <>
+    <AnimatedPath testID={`fit-measure-guide-${index}`} d={guideShape([x1, y1, x2, y2], scale * 2.9)} animatedProps={line}
+      fill="none" stroke={t.fit.guide} strokeWidth={scale * .85} strokeLinecap="round"/>
+    <AnimatedLabel x={(x1+x2)/2} y={(y1+y2)/2 - 3*scale} animatedProps={label} fill={t.fit.guide}
+      fontWeight="500" fontSize={scale * 11} textAnchor="middle">{String(index + 1)}</AnimatedLabel>
+  </>;
+}
+
+function Plot({ reference, candidate, bounds, top, showGuides, overlay = false }: {
+  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; top: boolean; showGuides: boolean; overlay?: boolean;
+}) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const scale = bounds.width / 300;
+  const baseline = Math.max(0, ...[reference, candidate].flatMap(g => g?.points.filter((_, i) => i % 2) ?? []));
+  const grid = [0, .2, .4, .6, .8, 1].map(f => `M ${bounds.x * .84} ${baseline * f} H ${-bounds.x * .84}`).join(' ');
+  return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width="100%" height={overlay ? 285 : 210}
+      viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} preserveAspectRatio="xMidYMid meet">
+      <Defs>
+        <LinearGradient id={id+'reference'} x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor={t.color.paper}/><Stop offset="100%" stopColor={t.color.silver}/>
+        </LinearGradient>
+        <LinearGradient id={id+'candidate'} x1="0%" y1="0%" x2="90%" y2="100%">
+          <Stop offset="0%" stopColor={t.color.paper}/><Stop offset="70%" stopColor={t.color.aura}/><Stop offset="100%" stopColor={t.fit.candidateShade}/>
+        </LinearGradient>
+      </Defs>
+      <Path d={grid} stroke={t.color.silver} strokeWidth={scale * .45} fill="none"/>
+      <Path d={`M 0 ${bounds.y+2} V ${bounds.y+bounds.height-2}`} stroke={t.color.silver}
+        strokeWidth={scale * .6} strokeDasharray={[scale * 2, scale * 3]}/>
+      {candidate && <Outfit geometry={candidate} top={top} color={t.fit.candidate} fill={`url(#${id}candidate)`} ghost={false} stroke={scale * 1.45}/>}
+      {reference && <Outfit geometry={reference} top={top} color={t.fit.reference} fill={`url(#${id}reference)`} ghost={overlay} stroke={scale * 1.3}/>}
+      {showGuides && (candidate ?? reference)?.guides.map((guide, i) =>
+        <MeasurementGuide guide={guide} index={i} scale={scale} key={guide.label}/>)}
+    </Svg>
+  </View>;
+}
+
+function signed(value: number) {
+  const rounded = Math.round(value * 100) / 100;
+  return (rounded > 0 ? '+' : '') + rounded;
+}
+export function GarmentBlueprint({ category, reference, candidate, bounds, labels, values, referenceValues, size }: {
+  category: FitCategory; reference: FitGeometry; candidate: FitGeometry; bounds: FitBounds;
+  labels: readonly string[]; values: readonly number[]; referenceValues: readonly number[]; size: string;
+}) {
+  const [mode, setMode] = useState('overlay');
+  const [guides, setGuides] = useState('on');
+  const top = category !== 'pants';
+  return <View style={s.group}>
+    <SegmentedControl items={[{label:'겹쳐 보기',value:'overlay'},{label:'나란히 보기',value:'side'}]} value={mode} onChange={setMode}/>
+    <View style={s.stage} testID={mode === 'overlay' ? 'fit-visual-overlay' : 'fit-visual-side'}>
+      {mode === 'overlay' ? <Plot reference={reference} candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} overlay/> :
+        <View style={s.columns}>
+          <View style={s.half}><Plot reference={reference} bounds={bounds} top={top} showGuides={false}/><AppText variant="caption" center>기준 의류</AppText></View>
+          <View style={s.half}><Plot candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'}/><AppText variant="caption" center>후보 {size}</AppText></View>
+        </View>}
+    </View>
+    <View style={s.columns}>
+      <View style={s.legend}><View style={[s.swatch,{backgroundColor:t.fit.reference}]}/><AppText variant="caption" muted>기준 의류</AppText></View>
+      <View style={s.legend}><View style={[s.swatch,{backgroundColor:t.fit.candidate}]}/><AppText variant="caption" muted>후보 {size}</AppText></View>
+    </View>
+    <SegmentedControl items={[{label:'측정선 표시',value:'on'},{label:'형태만 보기',value:'off'}]} value={guides} onChange={setGuides}/>
+    {guides === 'on' && <View style={s.legendGrid}>{labels.map((label, i) =>
+      <View key={label} style={s.legendItem} testID={`fit-measure-value-${i}`}>
+        <AppText variant="caption" muted>{i < candidate.guides.length ? (i + 1) + '. ' : ''}{label}</AppText>
+        <AppText variant="title">{signed(values[i] - referenceValues[i])} cm</AppText>
+        <AppText variant="caption" muted>{referenceValues[i]} → {values[i]} cm</AppText>
+      </View>)}</View>}
+    <AppText variant="caption" muted>같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이며 실제 착용 모습은 아니에요.</AppText>
+  </View>;
+}
+
+const s = StyleSheet.create({
+  group: { gap: t.space.md },
+  stage: { backgroundColor: t.color.canvas, borderRadius: t.radius.lg, padding: t.space.sm },
+  columns: { flexDirection: 'row', gap: t.space.sm, justifyContent: 'center' },
+  half: { flex: 1, minWidth: 0, gap: t.space.xs },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
+  swatch: { width: t.space.sm, height: t.space.sm, borderRadius: t.radius.pill },
+  legendGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
+  legendItem: { flexBasis: '45%', flexGrow: 1, gap: t.space.xs, padding: t.space.md, backgroundColor: t.color.canvas, borderRadius: t.radius.md },
+});
