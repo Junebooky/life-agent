@@ -1,51 +1,93 @@
 import React,{useState} from 'react';
-import {Image,Pressable,StyleSheet,View} from 'react-native';
+import {Linking,Pressable,StyleSheet,View} from 'react-native';
 import {router} from 'expo-router';
-import {AppText,Card,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,GlassSurface,tokens as t} from '@life/design-system';
-import {measurementDelta,parseGarmentMeasurements} from '@life/domain';
+import {AppText,Card,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,Row,LivingNumber,FitDeltaBar,tokens as t} from '@life/design-system';
+import {fitCategories,fitRanking,normalizeFitValues,parseSizeTable,type FitCategory,type FitRank} from '@life/domain';
 import {useLifeSession} from './LifeSession';
-import {fitAssets,fitColors,fitSizes,measurementLabels,type FitColor,type FitSize} from './fitAssets';
-type Page='reference'|'preview'|'compare';
-const modes=[{label:'기준 의류',value:'reference'},{label:'착용 프리뷰',value:'preview'},{label:'비교',value:'compare'}] as const;
+import {defaultFitPreferences,type FitReference,type FitExperienceRecord} from './FitSession';
+type Mode='compare'|'reference'|'product'|'memory';
+const modes=[{label:'분석',value:'compare'},{label:'기준 의류',value:'reference'},{label:'상품',value:'product'},{label:'경험',value:'memory'}];
+const categories=(Object.keys(fitCategories) as FitCategory[]).map(key=>({label:fitCategories[key].label,value:key}));
 const sign=(n:number)=>(n>0?'+':'')+String(n);
-const impression={S:'좁은 형태',M:'기본 형태',L:'여유 있는 형태',XL:'넓고 긴 형태'} as const;
-function GarmentPhoto({color,size,label,small=false}:{color:FitColor;size:FitSize;label:string;small?:boolean}){
- return <View style={[styles.photo,small&&styles.smallPhoto]}><Image source={fitAssets[color][size]} accessibilityLabel={label+' · AI 생성 착용 참고 이미지'} style={styles.image} resizeMode="contain" fadeDuration={0}/><View style={styles.photoLabel}><GlassSurface><View style={styles.pill}><AppText variant="caption">{label}</AppText></View></GlassSurface></View></View>;
+const fmt=(n:number)=>Number(n.toFixed(2)).toString();
+const options=(numbers:number[])=>numbers.map(n=>({label:String(n),value:String(n)}));
+const validURL=(v:string)=>{if(!v.trim())return true;try{const u=new URL(v.trim());return ['http:','https:'].includes(u.protocol)&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
+function MeasurementFields({labels,values,onChange}:{labels:readonly string[];values:string[];onChange:(v:string[])=>void}){
+ return <View style={styles.fieldGrid}>{labels.map((label,i)=><View key={label} style={styles.field}><AppText variant="caption" muted>{label}</AppText><Field accessibilityLabel={label} value={values[i]??''} keyboardType="decimal-pad" maxLength={8} onChangeText={v=>onChange(values.map((x,j)=>j===i?v:x))}/></View>)}</View>;
+}
+function UnitSelector({unit,onChange}:{unit:'cm'|'in';onChange:(v:'cm'|'in')=>void}){
+ return <SegmentedControl items={[{label:'cm',value:'cm'},{label:'inch',value:'in'}]} value={unit} onChange={v=>onChange(v as 'cm'|'in')}/>;
+}
+function ProductEditor({category,onDone}:{category:FitCategory;onDone:()=>void}){
+ const {fit}=useLifeSession(),product=fit.products[category],labels=fitCategories[category].fields;
+ const [name,setName]=useState(product?.name??''),[url,setUrl]=useState(product?.url??''),[table,setTable]=useState(product?.rows.map(r=>[r.label,...r.measurements].join(',')).join('\n')??''),[unit,setUnit]=useState<'cm'|'in'>('cm'),[error,setError]=useState('');
+ const [checked,setChecked]=useState(false);
+ function save(){try{if(!name.trim()||!validURL(url)||!checked)throw Error('상품명·링크 형식·측정 기준 확인을 확인하세요.');const rows=parseSizeTable(category,table,unit);fit.saveProduct(category,{name:name.trim(),url:url.trim(),rows,source:'user'});onDone();}catch(e){setError(e instanceof RangeError?'행 형식, 실측 개수, 범위, 중복 사이즈를 확인하세요.':e instanceof Error?e.message:'입력을 확인하세요.');}}
+ return <Card><AppText variant="heading">상품 사이즈표</AppText><AppText variant="caption" muted>{product?.source==='example'?'초기 예시 상품 · 실제 판매 정보가 아닙니다. 직접 입력 후 확인하세요.':'직접 입력 · 외부 페이지를 자동으로 읽지 않습니다.'}</AppText>
+ <Field accessibilityLabel="상품 이름" placeholder="상품 이름" value={name} onChangeText={setName} maxLength={80}/>
+ <Field accessibilityLabel="상품 링크" placeholder="https://... (선택)" value={url} onChangeText={setUrl} autoCapitalize="none" maxLength={1000}/>
+ <UnitSelector unit={unit} onChange={v=>{setUnit(v);setChecked(false)}}/>
+ <AppText variant="caption" muted>한 줄에 사이즈,{labels.join(', ')} 순서로 입력하세요. 헤더 없이 쉼표 또는 탭으로 구분합니다.</AppText>
+ <Field accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={v=>{setTable(v);setChecked(false)}} placeholder={'M,'+labels.map(()=> '실측').join(',')} maxLength={5000} style={{minHeight:138,textAlignVertical:'top'}}/>
+ <AppText variant="caption" muted>가슴·허리·허벅지·밑단 단면은 평평하게 놓고 잰 폭. 목둘레만 의류 둘레. 쇼핑몰의 측정 방식과 일치하는지 확인하세요.</AppText>
+ <Pressable accessibilityRole="checkbox" accessibilityState={{checked}} onPress={()=>setChecked(v=>!v)} style={styles.check}><AppText>{checked?'✓':'○'} 측정 항목·단위·순서를 확인했습니다.</AppText></Pressable>
+ {error!==''&&<AppText>{error}</AppText>}<GlassButton label="사이즈표 저장하고 분석" onPress={save} disabled={!checked||!name.trim()||!table.trim()}/>
+ </Card>;
+}
+function ReferenceEditor({category,reference,onDone}:{category:FitCategory;reference?:FitReference;onDone:(id:number)=>void}){
+ const {fit}=useLifeSession(),labels=fitCategories[category].fields;
+ const [name,setName]=useState(reference?.name??''),[values,setValues]=useState(reference?.measurements.map(String)??labels.map(()=>'')),[unit,setUnit]=useState<'cm'|'in'>('cm'),[error,setError]=useState('');
+ function save(){try{if(!name.trim())throw Error();const measurements=normalizeFitValues(category,values,unit);onDone(fit.saveReference({name:name.trim(),category,measurements,source:'user'},reference?.id));}catch{setError('이름과 모든 실측을 입력하세요. 변환된 cm 값은 0보다 크고 200 이하이어야 합니다.');}}
+ return <Card><AppText variant="heading">{reference?'기준 의류 수정':'새 기준 의류'}</AppText><Field accessibilityLabel="기준 의류 이름" placeholder="가장 만족했던 옷의 이름" value={name} onChangeText={setName} maxLength={80}/><UnitSelector unit={unit} onChange={setUnit}/><MeasurementFields labels={labels} values={values} onChange={setValues}/><AppText variant="caption" muted>실제 옷을 평평하게 놓고 측정하세요. 신체 치수와 구분합니다. 목둘레 항목은 의류 둘레입니다.</AppText>{error!==''&&<AppText>{error}</AppText>}<GlassButton label="기준 의류 저장" onPress={save}/></Card>;
+}
+function MemoryEditor({category,product,size,onDone}:{category:FitCategory;product:string;size:string;onDone:()=>void}){
+ const {fit}=useLifeSession(),labels=fitCategories[category].fields;
+ const [values,setValues]=useState(labels.map(()=>'')),[unit,setUnit]=useState<'cm'|'in'>('cm'),[rating,setRating]=useState(4),[note,setNote]=useState(''),[error,setError]=useState('');
+ function save(){try{const measurements=normalizeFitValues(category,values,unit);fit.addExperience({category,product,size,measurements,rating,note:note.trim()});onDone();}catch{setError('실제 구매한 의류의 실측을 모두 입력하세요.');}}
+ return <Card><AppText variant="heading">착용 경험 기록</AppText><AppText>{product} · {size}</AppText><AppText variant="caption" muted>구매 후 직접 입어본 의류만 기록하세요. 실제로 측정한 값을 입력합니다.</AppText><UnitSelector unit={unit} onChange={setUnit}/><MeasurementFields labels={labels} values={values} onChange={setValues}/><AppText>착용 만족도 · {rating}/5</AppText><SegmentedControl items={options([1,2,3,4,5])} value={String(rating)} onChange={v=>setRating(Number(v))}/><Field accessibilityLabel="착용 경험 메모" placeholder="기장, 여유, 소재 등" value={note} onChangeText={setNote} multiline maxLength={500}/>{error!==''&&<AppText>{error}</AppText>}<GlassButton label="실제 착용 경험 저장" onPress={save}/></Card>;
+}
+function CategoryFit({category}:{category:FitCategory}){
+ const {fit}=useLifeSession(),labels=fitCategories[category].fields;
+ const refs=fit.references.filter(r=>r.category===category),product=fit.products[category],prefs=fit.preferences[category]??defaultFitPreferences(category);
+ const [mode,setMode]=useState<Mode>('compare'),[refId,setRefId]=useState<number|undefined>(refs[0]?.id),[size,setSize]=useState('M'),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
+ const reference=refs.find(r=>r.id===refId)??refs[0];
+ const ranked=reference&&product?fitRanking(category,reference.measurements,product.rows,prefs.weights,prefs.tolerances):[];
+ const best=ranked[0],selected=ranked.find(r=>r.label===size)??best;
+ const tied=best?ranked.filter(r=>r.within===best.within&&Math.abs(r.excess-best.excess)<1e-8&&Math.abs(r.distance-best.distance)<1e-8):[];
+ const scale=Math.max(5,...(selected?.delta.map(Math.abs)??[]),...prefs.tolerances);
+ const setPreference=(kind:'weights'|'tolerances',index:number,value:number)=>fit.savePreferences(category,{...prefs,[kind]:prefs[kind].map((x,i)=>i===index?value:x)});
+ const changeMode=(m:Mode)=>{setMode(m);setMessage('');setRecording(false);};
+ function promote(record:FitExperienceRecord){const key=fit.saveReference({name:record.product+' '+record.size,category,measurements:[...record.measurements],source:'experience'});setRefId(key);setMessage('직접 확인한 실측을 기준 의류로 저장했습니다.');}
+ return <>
+ <SegmentedControl items={modes} value={mode} onChange={v=>changeMode(v as Mode)}/>
+ {mode==='reference'?<>
+ <GlassButton label="새 기준 의류 등록" onPress={()=>{setEditId(undefined);setEditor(true)}}/>
+ {editor&&<ReferenceEditor key={editId??'new'} category={category} reference={refs.find(r=>r.id===editId)} onDone={key=>{setRefId(key);setEditor(false);setMode('compare')}}/>}
+ {refs.length===0&&<InsightCard title="기준 의류를 등록하세요." body="실제로 만족한 옷을 기준으로 삼으면 상품 사이즈 비교를 시작할 수 있어요."/>}
+ {refs.map(r=><Card key={r.id}><AppText variant="caption" muted>{r.source==='example'?'EXAMPLE':r.source==='experience'?'CONFIRMED EXPERIENCE':'USER PROVIDED'}</AppText><AppText variant="title">{r.name}</AppText><AppText muted>{labels.map((l,i)=>l+' '+fmt(r.measurements[i])+'cm').join(' · ')}</AppText><GlassButton label={reference?.id===r.id?'현재 기준 의류':'이 옷을 기준으로 선택'} disabled={reference?.id===r.id} onPress={()=>{setRefId(r.id);setMode('compare')}}/><GlassButton label="실측 수정" onPress={()=>{setEditId(r.id);setEditor(true)}}/><GlassButton label="삭제" onPress={()=>{fit.removeReference(r.id);if(editId===r.id)setEditor(false)}}/></Card>)}
+ </>:mode==='product'?<ProductEditor category={category} onDone={()=>{setSize('');setMode('compare')}}/>:mode==='memory'?<>
+ {selected&&product?.source==='user'?<GlassButton label={'구매 후 착용 경험 기록 · '+selected.label} onPress={()=>setRecording(v=>!v)}/>:<InsightCard title="실제 상품부터 등록하세요." body="예시 상품을 실제 경험으로 기록하지 않습니다."/>}
+ {recording&&selected&&product?.source==='user'&&<MemoryEditor category={category} product={product.name} size={selected.label} onDone={()=>{setRecording(false);setMessage('현재 세션에 경험을 저장했습니다.')}}/>}
+ {message!==''&&<AppText>{message}</AppText>}
+ {fit.experiences.filter(r=>r.category===category).length===0&&<InsightCard title="아직 착용 기록이 없어요." body="실제 구매 후 만족도를 기록하면 직접 기준 의류로 지정할 수 있습니다."/>}
+ {fit.experiences.filter(r=>r.category===category).map(r=><Card key={r.id}><AppText variant="title">{r.product} · {r.size}</AppText><AppText>만족도 {r.rating}/5</AppText><AppText muted>{r.note||'메모 없음'}</AppText><AppText variant="caption" muted>{labels.map((l,i)=>l+' '+fmt(r.measurements[i])+'cm').join(' · ')}</AppText><GlassButton label="이 실측을 기준 의류로 추가" onPress={()=>promote(r)}/><GlassButton label="경험 삭제" onPress={()=>fit.removeExperience(r.id)}/></Card>)}
+ </>:<>
+ <Card><AppText variant="caption" muted>YOUR REFERENCE</AppText>{reference?<><AppText variant="title">{reference.name}</AppText><AppText muted>{labels.map((l,i)=>l+' '+fmt(reference.measurements[i])+'cm').join(' · ')}</AppText><AppText variant="caption" muted>{reference.source==='example'?'초기 예시 실측':'직접 확인한 기준 의류'}</AppText></>:<AppText>기준 의류가 없습니다.</AppText>}<GlassButton label="기준 의류 관리" onPress={()=>changeMode('reference')}/></Card>
+ <Card><AppText variant="caption" muted>{product?.source==='example'?'EXAMPLE PRODUCT':'PRODUCT MEASUREMENTS'}</AppText><AppText variant="title">{product?.name??'등록된 상품 없음'}</AppText><AppText variant="caption" muted>{product?product.rows.length+'개 사이즈 · '+(product.source==='example'?'가상 실측':'직접 확인한 사이즈표'):'상품 이름과 사이즈표를 입력하세요.'}</AppText>{product?.url&&<GlassButton label="상품 원본 페이지 열기" onPress={()=>{if(validURL(product.url))void Linking.openURL(product.url).catch(()=>setMessage('링크를 열 수 없습니다.'))}}/>}<GlassButton label="상품 링크 · 사이즈표 입력" onPress={()=>changeMode('product')}/>{message!==''&&<AppText>{message}</AppText>}</Card>
+ {best&&selected?<><Card><AppText variant="caption" muted>{best.within?'WITHIN YOUR LIMITS':'OUTSIDE YOUR LIMITS'}</AppText><AppText variant="display">{tied.map(r=>r.label).join(' / ')}</AppText><AppText variant="title">{best.within?'허용 범위 내 가장 가까운 실측':'허용 범위 내 후보 없음'}</AppText><AppText muted>{best.within?'가중 실측 차이가 가장 작은 후보입니다.':'아래 후보는 허용 범위를 초과합니다. 가장 적은 가중 초과량 기준의 참고 결과입니다.'}</AppText><LivingNumber value={best.distance} decimals={2} unit="cm"/><AppText variant="caption" muted>가중 평균 절대 차이 · 착용 성공 확률 아님{tied.length>1?' · 동률 후보':''}</AppText></Card>
+ <AppText variant="heading">Size comparison.</AppText>
+ <View style={styles.sizeGrid}>{ranked.map(r=><Pressable accessibilityRole="button" accessibilityState={{selected:selected.label===r.label}} key={r.label} onPress={()=>setSize(r.label)} style={[styles.sizeTile,selected.label===r.label&&styles.activeSize]}><AppText variant="title" center>{r.label}</AppText><AppText variant="caption" center muted>{r.within?'범위 내':'범위 초과'}</AppText><AppText variant="caption" center>{r.distance.toFixed(2)}cm</AppText></Pressable>)}</View>
+ <Card><AppText variant="heading">Fit differences.</AppText><AppText variant="caption" muted>{selected.label} · 공통 축 ±{fmt(scale)}cm · 중앙 0 · 허용 범위 음영</AppText>{labels.map((l,i)=><View key={l} style={styles.group}><View style={styles.row}><AppText>{l}</AppText><AppText variant="title">{sign(selected.delta[i])} cm</AppText></View><FitDeltaBar delta={selected.delta[i]} tolerance={prefs.tolerances[i]} scale={scale} label={l}/><View style={styles.row}><AppText variant="caption" muted>{fmt(reference!.measurements[i])} → {fmt(selected.measurements[i])}</AppText><AppText variant="caption" muted>{selected.exceeded[i]?'허용 범위 초과':'허용 범위 내'} · ±{prefs.tolerances[i]}cm</AppText></View></View>)}</Card>
+ <InsightCard title={selected.within?'설정한 허용 범위 안입니다.':'실측을 다시 확인하세요.'} body={labels.filter((_,i)=>selected.exceeded[i]).join(', ')+(selected.within?'기준 의류와 비교한 모든 항목이 허용 범위 안입니다.':' 항목이 허용 범위를 넘었습니다.')+' 실제 착용감은 패턴, 신축성, 소재에 따라 달라질 수 있습니다.'}/>
+ </>:<InsightCard title="비교를 시작할 준비가 필요해요." body="같은 카테고리의 기준 의류와 상품 사이즈표를 등록하세요."/>}
+ <Card><AppText variant="title">나의 실측 중요도와 허용 범위</AppText><AppText variant="caption" muted>초기값은 예시입니다. 실제 선호에 맞게 조정하세요. 순위: 허용 범위 충족 → 가중 초과량 → 가중 평균 절대 차이.</AppText><GlassButton label={showPrefs?'설정 접기':'비교 기준 설정'} onPress={()=>setShowPrefs(v=>!v)}/>{showPrefs&&labels.map((l,i)=><View style={styles.group} key={l}><AppText>{l}</AppText><SegmentedControl items={[{label:'보통',value:'1'},{label:'중요',value:'2'},{label:'매우 중요',value:'3'}]} value={String(prefs.weights[i])} onChange={v=>setPreference('weights',i,Number(v))}/><AppText variant="caption" muted>허용 차이 ±{prefs.tolerances[i]}cm</AppText><SegmentedControl items={options([0,1,2,3,5,10])} value={String(prefs.tolerances[i])} onChange={v=>setPreference('tolerances',i,Number(v))}/></View>)}</Card>
+ <Row title="Fit Memory" subtitle="구매 후 실제 착용 경험 관리" onPress={()=>changeMode('memory')}/>
+ </>}
+ <AppText variant="caption" muted>현재 기록은 앱 세션에만 저장됩니다. 자동 사이즈표 추출·가상 착용·개인 체형 추정은 하지 않습니다.</AppText>
+ </>;
 }
 export default function FitExperience(){
- const {referenceGarment,setReferenceGarment}=useLifeSession();
- const [page,setPage]=useState<Page>('preview'),[size,setSize]=useState<FitSize>('M'),[color,setColor]=useState<FitColor>('sage');
- const [draft,setDraft]=useState(referenceGarment.measurements.map(String)),[name,setName]=useState(referenceGarment.name),[message,setMessage]=useState('');
- const base=referenceGarment.measurements,candidate=fitSizes[size],delta=measurementDelta(base,candidate),palette=fitColors.find(c=>c.key===color)!;
- const summary='기준 대비 가슴 단면 '+sign(delta[1])+'cm, 총장 '+sign(delta[2])+'cm. '+(delta[1]>0?'폭이 더 넓은 의류입니다.':delta[1]<0?'폭이 더 좁은 의류입니다.':'가슴 단면 폭이 같습니다.');
- function save(){try{const values=parseGarmentMeasurements(draft);setReferenceGarment({measurements:values,name:name.trim()||'기준 티셔츠',custom:true});setMessage('현재 앱 세션에 저장했습니다. 비교 수치에 즉시 반영됩니다.');}catch{setMessage('네 항목에 0보다 크고 200 이하인 cm 값을 입력하세요.');}}
- return <Screen key={page} bottom={48}>
- <GlassButton label="돌아가기" onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/>
- <Header eyebrow="Fit studio · pro" title={page==='reference'?'Your favorite fit.':page==='compare'?'See the difference.':'Find your fit.'} subtitle={page==='reference'?'가장 만족한 옷을 나만의 기준으로.':page==='compare'?'같은 조건의 참고 이미지와 실측 차이.':'입었을 때의 대략적인 인상을 확인하세요.'}/>
- <SegmentedControl items={modes} value={page} onChange={v=>setPage(v as Page)}/>
- {page==='preview'?<>
- <GarmentPhoto color={color} size={size} label={size+' · '+impression[size]}/>
- <Card><View style={styles.row}><AppText variant="caption" muted>COLOR</AppText><AppText>{palette.label}</AppText></View>
- <View style={styles.swatches}>{fitColors.map(c=><Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.label} accessibilityState={{selected:c.key===color}} onPress={()=>setColor(c.key)} style={[styles.swatchWrap,c.key===color&&styles.selectedSwatch]}><View style={[styles.swatch,{backgroundColor:c.hex}]}/><AppText variant="caption" center>{c.label.split(' ')[0]}</AppText></Pressable>)}</View>
- <AppText variant="caption" muted>SIZE · 가상 상품</AppText><SegmentedControl items={(Object.keys(fitSizes) as FitSize[]).map(s=>({label:s,value:s}))} value={size} onChange={s=>setSize(s as FitSize)}/>
- <AppText variant="heading">기준 대비 총장 {sign(delta[2])}cm</AppText><AppText muted>{summary}</AppText><GlassButton label="기준 의류와 비교" onPress={()=>setPage('compare')}/></Card>
- </>:page==='reference'?<>
- <GarmentPhoto color="sage" size="M" label="예시 착용 이미지"/>
- <Card><AppText variant="caption" muted>{referenceGarment.custom?'USER PROVIDED · 직접 입력':'EXAMPLE · 초기 가상 실측'}</AppText><AppText variant="title">기준 의류 이름</AppText><Field accessibilityLabel="기준 의류 이름" value={name} maxLength={60} onChangeText={setName}/>
- {[0,2].map(start=><View key={start} style={styles.fields}>{[start,start+1].map(i=><View key={i} style={styles.field}><AppText variant="caption" muted>{measurementLabels[i]} (cm)</AppText><Field accessibilityLabel={measurementLabels[i]+' cm'} keyboardType="decimal-pad" value={draft[i]} maxLength={6} onChangeText={v=>{setDraft(old=>old.map((x,j)=>j===i?v:x));setMessage('')}}/></View>)}</View>)}
- <AppText variant="caption" muted>가슴 단면은 옷을 평평하게 놓고 잰 폭입니다. 신체 가슴둘레가 아닙니다. 예시 착용 사진은 입력한 실측에 따라 변하지 않습니다.</AppText><GlassButton label="기준 실측 저장" onPress={save}/>{message!==''&&<AppText>{message}</AppText>}</Card>
- </>:<>
- <View style={styles.fields}><View style={styles.field}><GarmentPhoto small color="sage" size="M" label="기준 예시"/><AppText>{referenceGarment.name}</AppText><AppText variant="caption" muted>고정 M 이미지 · 실제 기준 의류 사진 아님</AppText></View><View style={styles.field}><GarmentPhoto small color={color} size={size} label={'후보 '+size}/><AppText>구매 후보</AppText><AppText variant="caption" muted>{palette.label} · {size}</AppText></View></View>
- <AppText variant="heading">실측 차이</AppText>{[0,2].map(start=><View key={start} style={styles.fields}>{[start,start+1].map(i=><Card key={i} style={{flex:1}}><AppText variant="caption" muted>{measurementLabels[i]}</AppText><AppText variant="display">{sign(delta[i])}<AppText variant="caption" muted> cm</AppText></AppText><AppText variant="caption" muted>{base[i]} → {candidate[i]} cm</AppText></Card>)}</View>)}
- <InsightCard title="실측 기준으로 비교하세요." body={summary+' 실제 착용감은 체형과 소재에 따라 달라집니다.'}/><GlassButton label="착용 프리뷰로 돌아가기" onPress={()=>setPage('preview')}/>
- </>}
- <AppText variant="caption" muted>AI 생성 모델의 예시 착용 사진을 색상·형태별로 제한 변형했습니다. 실제 사용자 신체, 원단 물성, 상품별 핏을 계산하지 않습니다. 후보 실측은 가상 데이터이며 기준 실측은 앱 세션에서만 저장됩니다.</AppText>
- </Screen>;
+ const [category,setCategory]=useState<FitCategory>('tee');
+ return <Screen bottom={48}><GlassButton label="돌아가기" onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/><Header eyebrow="Size intelligence" title="Find your fit." subtitle="가장 만족했던 옷이 가장 좋은 출발점."/><AppText variant="caption" muted>GARMENT CATEGORY</AppText><View style={styles.sizeGrid}>{categories.map(c=><Pressable key={c.value} accessibilityRole="button" accessibilityState={{selected:category===c.value}} onPress={()=>setCategory(c.value)} style={[styles.categoryTile,category===c.value&&styles.activeSize]}><AppText center variant="caption">{c.label}</AppText></Pressable>)}</View><CategoryFit key={category} category={category}/></Screen>;
 }
-const styles=StyleSheet.create({
- photo:{width:'100%',aspectRatio:372/588,maxHeight:500,borderRadius:t.radius.lg,backgroundColor:'#E5E4E5',overflow:'hidden',position:'relative'},
- smallPhoto:{maxHeight:300},image:{width:'100%',height:'100%'},photoLabel:{position:'absolute',left:t.space.sm,top:t.space.sm},pill:{paddingHorizontal:t.space.md,paddingVertical:t.space.sm},
- row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm},swatches:{flexDirection:'row',justifyContent:'space-around',gap:t.space.xs,paddingVertical:t.space.sm},
- swatchWrap:{alignItems:'center',gap:t.space.xs,padding:4,borderRadius:t.radius.md,flex:1},selectedSwatch:{backgroundColor:t.color.selected},swatch:{width:42,height:42,borderRadius:21},
- fields:{flexDirection:'row',gap:t.space.sm},field:{flex:1,minWidth:0,gap:t.space.xs}
-});
+const styles=StyleSheet.create({fieldGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},field:{flexBasis:'46%',flexGrow:1,gap:t.space.xs},check:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,minHeight:48,justifyContent:'center'},sizeGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},sizeTile:{flexBasis:'22%',flexGrow:1,minHeight:82,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.md,gap:t.space.xs,padding:t.space.sm},categoryTile:{flexGrow:1,minHeight:44,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.pill,paddingHorizontal:t.space.md},activeSize:{backgroundColor:t.color.selected},group:{gap:t.space.sm,paddingVertical:t.space.sm},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm}});

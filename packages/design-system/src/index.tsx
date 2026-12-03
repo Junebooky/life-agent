@@ -112,3 +112,5 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.pill, minHeight: 54, gap: 2 },
   tabIndicator: { position: 'absolute', left: t.space.xs, top: t.space.xs, bottom: t.space.xs, borderRadius: t.radius.pill, backgroundColor: t.color.paper, ...t.shadow },
 });
+
+export { FitDeltaBar } from './FitDeltaBar';
