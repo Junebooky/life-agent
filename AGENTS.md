@@ -4,6 +4,7 @@
 - Light 300 headings, regular 400 body, medium 500 only as needed. Preserve readable Korean text and accessible contrast.
 - No decorative borders between sections; use whitespace, white surfaces and soft shadows. Focus and semantic outlines are allowed.
 - Reuse @life/design-system and @life/motion; no per-screen reinvention of shared controls or hardcoded design colors (domain-specific palettes/data art are exceptions).
+- Shared first is mandatory: search @life/design-system and @life/motion before authoring UI; compose their existing components and tokens. If a repeated need is missing, extend the shared source once. Keep the reference hierarchy: neutral translucent surfaces and floating tabs, with color concentrated in the central Life orb and studio artwork.
 - Honor reduced motion/transparency. Test native glass on supported iOS and use fallback elsewhere.
 - AI must select validated registered components, never execute generated UI code. Compute numeric comparisons in @life/domain.
 - Distinguish user facts, inferred preferences and approved rules. Do not silently promote inference to fact.
