@@ -28,6 +28,7 @@ python3 scripts/qa/fit-musinsa-pants-table.py
 python3 scripts/qa/fit-musinsa-shirt-table.py
 python3 scripts/qa/fit-press-feedback.py
 python3 scripts/qa/fit-diagram-focus.py
+python3 scripts/qa/fit-nearest-choice.py
 python3 scripts/qa/live-motion.py
 python3 scripts/qa/nutrition-compare.py
 ```
