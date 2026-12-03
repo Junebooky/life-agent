@@ -20,22 +20,83 @@ function MeasurementFields({labels,values,onChange}:{labels:readonly string[];va
 function UnitSelector({unit,onChange}:{unit:'cm'|'in';onChange:(v:'cm'|'in')=>void}){
  return <SegmentedControl items={[{label:'cm',value:'cm'},{label:'inch',value:'in'}]} value={unit} onChange={v=>onChange(v as 'cm'|'in')}/>;
 }
-function ProductEditor({category,onDone,sourceUrl}:{category:FitCategory;onDone:()=>void;sourceUrl?:string}){
- const {fit}=useLifeSession(),product=sourceUrl||fit.products[category]?.source==='example'?undefined:fit.products[category],labels=fitCategories[category].fields;
- const [name,setName]=useState(product?.name??''),[url,setUrl]=useState(sourceUrl??product?.url??''),[table,setTable]=useState(product?.rows.map(r=>[r.label,...r.measurements].join(',')).join('\n')??''),[unit,setUnit]=useState<'cm'|'in'>('cm'),[error,setError]=useState('');
- const [checked,setChecked]=useState(false),[preview,setPreview]=useState<FitCandidate[]|null>(null);
- function review(){try{setPreview(importFitTable(category,table,unit));setChecked(false);setError('')}catch{setPreview(null);setError('측정 열 이름, 단면 여부, 행 개수와 숫자를 확인하세요.')}}
- function save(){try{if(!name.trim()||!validURL(url)||!checked)throw Error('상품명·링크 형식·측정 기준 확인을 확인하세요.');if(!preview)throw Error('사이즈표 확인을 먼저 진행하세요.');const rows=preview;fit.saveProduct(category,{name:name.trim(),url:url.trim(),rows,source:'user'});onDone();}catch(e){setError(e instanceof RangeError?'행 형식, 실측 개수, 범위, 중복 사이즈를 확인하세요.':e instanceof Error?e.message:'입력을 확인하세요.');}}
- return <Card><AppText variant="heading">상품 사이즈표</AppText><AppText variant="caption" muted>{product?.source==='example'?'초기 예시 상품 · 실제 판매 정보가 아닙니다. 직접 입력 후 확인하세요.':'직접 입력 · 외부 페이지를 자동으로 읽지 않습니다. 저장하면 이 카테고리의 기존 상품을 교체합니다.'}</AppText>
- <Field accessibilityLabel="상품 이름" placeholder="상품 이름" value={name} onChangeText={setName} maxLength={80}/>
- <Field accessibilityLabel="상품 링크" placeholder="https://... (선택)" value={url} onChangeText={setUrl} autoCapitalize="none" maxLength={1000}/>
- <UnitSelector unit={unit} onChange={v=>{setUnit(v);setChecked(false);setPreview(null)}}/>
- <AppText variant="caption" muted>쇼핑몰 표를 복사해 붙여넣으세요. 열 이름이 명확한 쉼표/탭 표 또는 사이즈,{labels.join(', ')} 순서의 헤더 없는 행을 지원합니다.</AppText>
- <Field accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={v=>{setTable(v);setChecked(false);setPreview(null)}} placeholder={'사이즈,'+labels.join(',')+'\nM,'+labels.map(()=> '실측').join(',')} maxLength={5000} style={{minHeight:138,textAlignVertical:'top'}}/>
- <AppText variant="caption" muted>가슴·허리·허벅지·밑단 단면은 평평하게 놓고 잰 폭. 목둘레만 의류 둘레. 쇼핑몰의 측정 방식과 일치하는지 확인하세요.</AppText>
- <GlassButton label="사이즈표 확인" onPress={review} disabled={!table.trim()}/>{preview&&<View style={styles.group}><AppText variant="title">확인된 표 · cm</AppText>{preview.map(r=><View key={r.label} style={styles.group}><AppText>{r.label}</AppText><AppText variant="caption" muted>{labels.map((l,i)=>l+' '+r.measurements[i]+'cm').join(' · ')}</AppText></View>)}</View>}
- <Pressable accessibilityRole="checkbox" disabled={!preview} accessibilityState={{checked,disabled:!preview}} onPress={()=>setChecked(v=>!v)} style={styles.check}><AppText>{checked?'✓':'○'} 측정 항목·단위·순서를 확인했습니다.</AppText></Pressable>
- {error!==''&&<AppText>{error}</AppText>}<GlassButton label="사이즈표 저장하고 분석" onPress={save} disabled={!preview||!checked||!name.trim()||!table.trim()}/>
+function ProductEditor({ category, onDone, sourceUrl }: { category: FitCategory; onDone: () => void; sourceUrl?: string }) {
+ const { fit } = useLifeSession();
+ const existing = fit.products[category];
+ const product = sourceUrl || existing?.source === 'example' ? undefined : existing;
+ const labels = fitCategories[category].fields;
+ const [name, setName] = useState(product?.name ?? '');
+ const [url, setUrl] = useState(sourceUrl ?? product?.url ?? '');
+ const [table, setTable] = useState(product?.rows.map(row => [row.label, ...row.measurements].join(',')).join('\n') ?? '');
+ const [unit, setUnit] = useState<'cm'|'in'>('cm');
+ const [error, setError] = useState('');
+ const [hint, setHint] = useState('');
+ const [checked, setChecked] = useState(false);
+ const [preview, setPreview] = useState<FitCandidate[] | null>(null);
+ function clearError() { setError(''); setHint(''); }
+ function resetReview() { setPreview(null); setChecked(false); clearError(); }
+ function review() {
+  resetReview();
+  try {
+   setPreview(importFitTable(category, table, unit));
+  } catch (cause) {
+   setError('측정 열 이름, 단면 여부, 행 개수와 숫자를 확인하세요.');
+   if (cause instanceof RangeError && cause.message.includes('가슴 단면')) {
+    setHint('가슴 열이 둘레인지 단면인지 판매처에서 확인한 다음, 단면이라면 열 이름을 “가슴 단면”으로 바꿔주세요.');
+   } else {
+    setHint('표의 열이 빠지지 않았는지 확인해 주세요. 같은 사이즈를 두 번 입력할 수 없어요.');
+   }
+  }
+ }
+ function save() {
+  clearError();
+  if (!name.trim()) return setError('상품 이름을 입력해 주세요.');
+  if (!validURL(url)) return setError('상품 링크는 http:// 또는 https://로 시작해야 해요.');
+  if (!preview || !checked) return setError('미리보기에서 실측 기준을 확인해 주세요.');
+  fit.saveProduct(category, { name: name.trim(), url: url.trim(), rows: preview, source: 'user' });
+  onDone();
+ }
+ return <Card>
+  <AppText variant="heading">상품 사이즈표</AppText>
+  <AppText variant="caption" muted>{existing?.source === 'user'
+   ? '저장하면 이 카테고리의 기존 사이즈표를 교체해요.'
+   : '쇼핑몰의 실측을 직접 입력해요. 링크를 자동으로 읽지 않아요.'}</AppText>
+  <View style={styles.fieldLabel}>
+   <AppText variant="caption" muted>상품 이름</AppText>
+   <Field accessibilityLabel="상품 이름" value={name} onChangeText={value => { setName(value); clearError(); }} maxLength={80}/>
+  </View>
+  <View style={styles.fieldLabel}>
+   <AppText variant="caption" muted>상품 링크 (선택)</AppText>
+   <Field accessibilityLabel="상품 링크" placeholder="https://…" value={url} onChangeText={value => { setUrl(value); clearError(); }} autoCapitalize="none" maxLength={1000}/>
+  </View>
+  <View style={styles.fieldLabel}>
+   <AppText variant="title">사이즈표 붙여넣기</AppText>
+   <AppText variant="caption" muted>판매처의 측정 단위</AppText>
+   <UnitSelector unit={unit} onChange={value => { if (value !== unit) { setUnit(value); resetReview(); } }}/>
+   <AppText variant="caption" muted>쉼표 또는 탭으로 나눈 표를 붙여넣으세요. 제목 줄이 없다면 사이즈 → {labels.join(' → ')} 순서예요.</AppText>
+   <Field accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={value => { setTable(value); resetReview(); }}
+    placeholder={'사이즈,' + labels.join(',') + '\nM,' + labels.map(() => '실측').join(',')} maxLength={5000}
+    style={{ minHeight: 138, textAlignVertical: 'top' }}/>
+  </View>
+  <AppText variant="caption" muted>‘단면’은 옷을 평평하게 펴서 잰 폭이에요. 목둘레만 의류 둘레로 입력해요.</AppText>
+  <GlassButton label="사이즈표 확인" onPress={review} disabled={!table.trim()}/>
+  {preview && <View style={styles.confirmGroup} testID="fit-import-preview">
+   <AppText variant="title">확인된 표 · cm</AppText>
+   <AppText variant="caption" muted>{preview.length}개 사이즈{unit === 'in' ? ' · inch에서 cm로 환산' : ' · 모든 수치는 cm'}</AppText>
+   {preview.map(row => <View key={row.label} style={styles.previewRow}>
+    <AppText variant="title">{row.label}</AppText>
+    <AppText variant="caption" muted>{labels.map((label, i) => label + ' ' + fmt(row.measurements[i]) + 'cm').join(' · ')}</AppText>
+   </View>)}
+   <Pressable accessibilityRole="checkbox" accessibilityLabel="측정 항목·단위·순서를 확인했습니다."
+    accessibilityState={{ checked }} onPress={() => setChecked(value => !value)} style={styles.check}>
+    <AppText>{checked ? '✓' : '○'} 측정 항목·단위·순서를 확인했습니다.</AppText>
+   </Pressable>
+  </View>}
+  <View aria-live="polite" accessibilityLiveRegion="polite">
+   {error ? <AppText>{error}</AppText> : null}
+   {hint ? <AppText variant="caption" muted>{hint}</AppText> : null}
+  </View>
+  <GlassButton label="사이즈표 저장하고 분석" onPress={save} disabled={!preview || !checked || !name.trim() || !table.trim()}/>
  </Card>;
 }
 function ReferenceEditor({category,reference,onDone}:{category:FitCategory;reference?:FitReference;onDone:(id:number)=>void}){
@@ -112,4 +173,4 @@ export default function FitExperience({captureId,initialMode='compare',initialCa
  if(!fit.storageReady||fit.storageBusy)return <Screen><AppText muted>Fit 기록을 준비하고 있습니다.</AppText></Screen>;
  return <Screen bottom={48}><BackButton onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/><Header eyebrow="Size intelligence" title="Find your fit." subtitle="가장 만족했던 옷이 가장 좋은 출발점."/><AppText variant="caption" muted>GARMENT CATEGORY</AppText><View style={styles.sizeGrid}>{categories.map(c=><CinematicPressable key={c.value} selected={category===c.value} onPress={()=>setCategory(c.value)} emphasis="compact" style={styles.categoryTarget} surfaceStyle={[styles.categoryTile,category===c.value&&styles.activeSize]}><AppText center variant="caption">{c.label}</AppText></CinematicPressable>)}</View><CategoryFit key={category} category={category} sourceUrl={sourceUrl} initialMode={initialMode} onCaptureSaved={()=>setSavedCaptureId(captureId)}/><Row title="Fit 데이터 저장 및 삭제" subtitle={fit.storageMessage} onPress={()=>router.push('/fit-privacy')}/></Screen>;
 }
-const styles=StyleSheet.create({fieldGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},field:{flexBasis:'46%',flexGrow:1,gap:t.space.xs},check:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,minHeight:48,justifyContent:'center'},sizeGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},sizeTarget:{flexBasis:'22%',flexGrow:1,minWidth:0},sizeTile:{minHeight:82,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.md,gap:t.space.xs,padding:t.space.sm},categoryTarget:{flexGrow:1,minHeight:44},categoryTile:{minHeight:44,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.pill,paddingHorizontal:t.space.md},activeSize:{backgroundColor:t.color.selected},group:{gap:t.space.sm,paddingVertical:t.space.sm},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm}});
+const styles=StyleSheet.create({fieldLabel:{gap:t.space.xs},confirmGroup:{gap:t.space.sm},previewRow:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,gap:t.space.xs},fieldGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},field:{flexBasis:'46%',flexGrow:1,gap:t.space.xs},check:{backgroundColor:t.color.canvas,borderRadius:t.radius.md,padding:t.space.md,minHeight:48,justifyContent:'center'},sizeGrid:{flexDirection:'row',flexWrap:'wrap',gap:t.space.sm},sizeTarget:{flexBasis:'22%',flexGrow:1,minWidth:0},sizeTile:{minHeight:82,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.md,gap:t.space.xs,padding:t.space.sm},categoryTarget:{flexGrow:1,minHeight:44},categoryTile:{minHeight:44,justifyContent:'center',backgroundColor:t.color.paper,borderRadius:t.radius.pill,paddingHorizontal:t.space.md},activeSize:{backgroundColor:t.color.selected},group:{gap:t.space.sm,paddingVertical:t.space.sm},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space.sm}});

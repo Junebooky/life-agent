@@ -20,3 +20,5 @@ The published order is length, shoulder, chest, and arm. The browser fixture lab
 | XL | 51 | 56 | 66.5 | 25 |
 
 Run `python scripts/qa/fit-musinsa-size-table.py` with the local Expo web export and Playwright Chromium. It enters all four rows in the application, verifies consent and ranking, compares M and XL, asserts the reference and SVG scale do not change, verifies interpolation/no motion, validates side-by-side views and checks source retention and opt-in local restore. The retailer is not scraped by the app, and the fixture is not bundled as app sample data.
+
+Input UX makes product labels and source units visible even after typing. Preview reports the number of rows and normalizes displayed values to cm. The user only confirms after a valid preview; table edits or unit changes clear confirmation and block saving. On an ambiguous chest header, the app explains how to check the seller's measurement convention rather than guessing. Recoverable comparison/storage untouched; no new data collection.
