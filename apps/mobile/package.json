@@ -37,7 +37,8 @@
     "react-native-svg": "15.15.4",
     "@expo/ui": "~56.0.26",
     "expo-blur": "~56.0.4",
-    "@shopify/react-native-skia": "2.6.2"
+    "@shopify/react-native-skia": "2.6.2",
+    "expo-sqlite": "~56.0.6"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",

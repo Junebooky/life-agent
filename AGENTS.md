@@ -45,3 +45,6 @@
 
 ## Simple Fit
 - Keep the primary purchase flow focused on a favorite garment or explicit body circumference, candidate size and immediate visual comparison. Move optional weighting and experience tools out of the main decision flow; no elaborate garment rendering. Body ease is approximate twice flat garment width minus a separately entered body circumference, never a calibrated fit score or body simulation. Do not populate personal body measurements with fixtures. No new runtime libraries for this refinement.
+
+## Product capture & local fit memory
+- Opt-in only local Fit persistence; native SQLite and web localStorage are unencrypted. Do not claim secure account storage or use real sensitive data in preview. Version and validate restored snapshots; provide explicit deletion and handle failures. No server calls. Inbox links pass local record IDs, not URLs in route params. Paste tables only with explicit unit and matching headers/flat conventions; preview then confirm. Never claim AI/OCR or URL extraction until implemented.
