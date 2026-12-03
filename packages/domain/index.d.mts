@@ -19,3 +19,6 @@ export type { NutritionBasis, NutritionLabel, NutritionComparison } from './nutr
 
 export {purchaseValue} from './spending.mjs';
 export type {PurchaseInput,PurchaseValue} from './spending.mjs';
+
+export {parseWon,extractProductText,confirmProduct,confirmMemory} from './lifeIntelligence.mjs';
+export type {MemoryKind,MemoryScope,MemoryContent,ConfirmedProduct} from './lifeIntelligence.mjs';

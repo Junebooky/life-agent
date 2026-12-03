@@ -16,7 +16,7 @@ export default function Agent() {
       <GlassButton label="맞는 스튜디오 열기" disabled={!query.trim()} onPress={go}/>
       <AppText variant="caption" muted>입력한 키워드로 화면을 엽니다. AI 답변은 생성하지 않아요.</AppText>
     </Card>
-    <SectionHeading title="바로 비교하기"/>
+    <SectionHeading title="정보와 기억"/><Row title="Life Lens" subtitle="복사한 상품 정보를 확인" onPress={()=>router.push('/intelligence/lens')}/><Row title="Life Memory" subtitle="나의 사실·선호·경험" onPress={()=>router.push('/intelligence/memory')}/><SectionHeading title="바로 비교하기"/>
     <Row title="사이즈 비교" subtitle="기준 옷과 상품 실측 비교" onPress={() => router.push('/studios/fit')}/>
     <Row title="구매 가치 분석" subtitle="예상 사용 비용과 내 기준" onPress={() => router.push('/studios/shop')}/>
     <Row title="영양 비교" subtitle="100g당 영양 및 가격 비교" onPress={() => router.push('/studios/food')}/>

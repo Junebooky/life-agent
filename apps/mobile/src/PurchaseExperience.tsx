@@ -8,12 +8,14 @@ import {defaultFitPreferences} from './FitSession';
 import {purchaseIntents,type PurchaseIntent,type PurchaseFitEvidence} from './PurchaseRecord';
 const money=(v:string)=>/^\d{1,10}$/.test(v.trim())?Number(v):NaN;
 const won=(v:number)=>Math.round(v).toLocaleString()+'원';
-export function PurchaseExperience({captureId}:{captureId?:string}){
- const {fit,captures,purchases,savePurchase}=useLifeSession();
- const capture=captures.find(c=>String(c.id)===captureId&&c.kind==='link');
- const [name,setName]=useState(''),[price,setPrice]=useState(''),[budget,setBudget]=useState(''),[maintenance,setMaintenance]=useState('0');
+export function PurchaseExperience({captureId,lensId}:{captureId?:string;lensId?:string}){
+ const {fit,captures,purchases,savePurchase,lensRecords,memories}=useLifeSession();
+ const lens=lensRecords.find(r=>String(r.id)===lensId);
+ const capture=captures.find(c=>c.kind==='link'&&(String(c.id)===captureId||(lens?.source.kind==='capture'&&c.id===lens.source.id)));
+ const budgetMemory=memories.find(m=>m.scope==='budget'),usesMemory=memories.find(m=>m.scope==='uses');
+ const [name,setName]=useState(lens?.name??''),[price,setPrice]=useState(lens?String(lens.price):''),[budget,setBudget]=useState(''),[maintenance,setMaintenance]=useState('0');
  const [uses,setUses]=useState(40),[similar,setSimilar]=useState(0),[category,setCategory]=useState<FitCategory|''>(''),[size,setSize]=useState(''),[intent,setIntent]=useState<PurchaseIntent>('wait'),[saved,setSaved]=useState('');
- const realCategories=(Object.keys(fitCategories) as FitCategory[]).filter(c=>fit.products[c]?.source==='user'&&(!capture||fit.products[c]?.url===capture.content));
+ const realCategories=(Object.keys(fitCategories) as FitCategory[]).filter(c=>fit.products[c]?.source==='user'&&(!capture||fit.products[c]?.url===capture.content)&&(!lens||fit.products[c]?.name===lens.name));
  const product=category&&realCategories.includes(category)?fit.products[category]:undefined;
  const reference=category?fit.references.find(r=>r.id===fit.selectedReferences[category]&&r.source!=='example'&&r.category===category)??fit.references.find(r=>r.category===category&&r.source!=='example'):undefined;
  const activeSize=product?.rows.find(r=>r.label===size)??product?.rows[0];
@@ -31,7 +33,11 @@ export function PurchaseExperience({captureId}:{captureId?:string}){
  return <>
  <AppText muted>가격만이 아니라 실제 사용할 가치를 비교해 보세요. 계산은 직접 입력한 예상값과 확인된 실측을 사용합니다.</AppText>
  {capture&&<Card><AppText variant="caption" muted>INBOX에서 가져온 링크 · 내용 자동 추출 안 함</AppText><AppText>{capture.content}</AppText></Card>}
+ {lens&&<AppText variant="caption" muted>Life Lens에서 확인한 상품명과 가격을 불러왔어요. 필요하면 수정하세요.</AppText>}
  <SectionHeading title="구매 후보"/>
+ {(budgetMemory||usesMemory)&&<Card tone="frosted"><AppText variant="caption" muted>MY MEMORY · 직접 승인한 구매 기준</AppText>{budgetMemory&&<Row title={(budgetMemory.value??0).toLocaleString()+'원 예산 적용'} subtitle="기억에서 불러오기 · 현재 입력값 변경" onPress={()=>setBudget(String(budgetMemory.value??0))}/>}
+ {usesMemory&&<Row title={usesMemory.value+'회 사용 기준 적용'} subtitle="기억에서 불러오기 · 현재 입력값 변경" onPress={()=>setUses(usesMemory.value??40)}/>}
+ <Row title="기억 관리" subtitle="Life Memory에서 수정 및 삭제" onPress={()=>router.push('/intelligence/memory')}/></Card>}
  {realCategories.length>0&&<Card><AppText variant="caption" muted>FIT STUDIO 연결 · 직접 등록한 상품만</AppText><SegmentedControl items={[{value:'',label:'직접 입력'},...realCategories.map(c=>({value:c,label:fitCategories[c].label}))]} value={category} onChange={v=>{setCategory(v as FitCategory|'');setSize('')}}/>{product&&<><AppText variant="title">{product.name}</AppText><AppText variant="caption" muted>비교 사이즈</AppText><View style={s.sizes}>{product.rows.map(r=><CinematicPressable key={r.label} selected={activeSize?.label===r.label} accessibilityLabel={r.label+' 구매 후보 사이즈'} onPress={()=>setSize(r.label)} emphasis="compact" surfaceStyle={[s.sizeChip,activeSize?.label===r.label&&s.sizeSelected]}><AppText center>{r.label}</AppText></CinematicPressable>)}</View></>}</Card>}
  <Card>{!product&&<View style={s.nameField}><AppText variant="caption" muted>상품 이름</AppText><Field accessibilityLabel="구매 후보 이름" value={name} onChangeText={setName} maxLength={80} placeholder="상품명"/></View>}
  <View style={s.fields}>{[{label:'상품 가격',value:price,set:setPrice,placeholder:'원'},{label:'구매 예산 (선택)',value:budget,set:setBudget,placeholder:'원'},{label:'예상 총 유지비',value:maintenance,set:setMaintenance,placeholder:'원'}].map(f=><View key={f.label} style={s.field}><AppText variant="caption" muted>{f.label}</AppText><Field accessibilityLabel={f.label} value={f.value} onChangeText={f.set} keyboardType="number-pad" maxLength={10} placeholder={f.placeholder}/></View>)}</View>

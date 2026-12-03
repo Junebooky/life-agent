@@ -37,9 +37,11 @@ export default function Inbox(){
     onPress={() => router.push({ pathname: '/studios/[kind]', params: { kind: 'fit', captureId: String(c.id) } })}/>
    : <GlassButton label={noteSaved ? 'Playbook에 담김' : 'Playbook에 담기'} disabled={noteSaved} onPress={() => addNote(c.content)}/>}
    {c.kind==='link'&&<Row title="구매 가치 분석" subtitle="이 링크를 후보로 전달 · 직접 정보 입력" onPress={()=>router.push({pathname:'/studios/shop',params:{captureId:String(c.id)}})}/>}
+   <Row title="Life Lens에서 확인" subtitle="상품명과 가격 정리" onPress={()=>router.push({pathname:'/intelligence/lens',params:{captureId:String(c.id)}})}/>
+   {c.kind==='note'&&<Row title="기억으로 확인" subtitle="사실·선호·경험 구분" onPress={()=>router.push({pathname:'/intelligence/memory',params:{captureId:String(c.id)}})}/>}
    <InlineDeleteAction item={(c.kind === 'link' ? '링크 ' : '메모 ') + c.content} confirming={confirming}
     question={c.kind === 'link' ? '이 링크를 Inbox에서 지울까요?' : '이 메모를 Inbox에서 지울까요?'}
-    detail={linked.length ? 'Fit에 등록한 상품과 실측은 그대로 남아요.' : noteSaved ? 'Playbook에 담은 메모는 그대로 남아요.' : undefined}
+    detail={linked.length ? 'Fit에 등록한 상품과 실측은 그대로 남아요.' : noteSaved ? 'Playbook에 담은 메모와 별도로 확인한 기억·상품은 그대로 남아요.' : '별도로 확인한 기억·상품은 그대로 남아요.'}
     onToggle={() => { setPendingDelete(confirming ? null : c.id); setNotice(''); }}
     onDelete={() => { removeCapture(c.id); setPendingDelete(null); setNotice('Inbox에서 삭제했어요.'); }}/>
   </Card>;

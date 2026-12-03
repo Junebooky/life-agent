@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useState,type ReactNode} from 'react';
+import type {LensRecord,LifeMemory} from './IntelligenceRecords';
 import type {PurchaseRecord} from './PurchaseRecord';
 import {useFitSession} from './FitSession';
 export type ReferenceGarment={measurements:number[];name:string;custom:boolean};
@@ -14,9 +15,16 @@ function useSessionState(){
  const [captures,setCaptures]=useState<Capture[]>([]);
  const [fitRule,setFitRule]=useState(false);
  const [notes,setNotes]=useState<Note[]>([]);
+ const [lensRecords,setLensRecords]=useState<LensRecord[]>([]);
+ const [memories,setMemories]=useState<LifeMemory[]>([]);
  const [purchases,setPurchases]=useState<PurchaseRecord[]>([]);
  const [decisions,setDecisions]=useState<Decision[]>([]);
- return {purchases,savePurchase:(record:Omit<PurchaseRecord,'id'>)=>setPurchases(old=>[{...record,id:next()},...old]),removePurchase:(id:number)=>setPurchases(old=>old.filter(r=>r.id!==id)),captures,fitRule,setFitRule,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
+ return {lensRecords,memories,
+  saveLens:(record:Omit<LensRecord,'id'>)=>setLensRecords(old=>[{...record,id:next()},...old]),
+  removeLens:(id:number)=>setLensRecords(old=>old.filter(r=>r.id!==id)),
+  saveMemory:(record:Omit<LifeMemory,'id'>,id?:number)=>{const key=id??next();setMemories(old=>[{...record,id:key},...old.filter(r=>r.id!==key)]);},
+  removeMemory:(id:number)=>setMemories(old=>old.filter(r=>r.id!==id)),
+  purchases,savePurchase:(record:Omit<PurchaseRecord,'id'>)=>setPurchases(old=>[{...record,id:next()},...old]),removePurchase:(id:number)=>setPurchases(old=>old.filter(r=>r.id!==id)),captures,fitRule,setFitRule,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
   addCapture:(kind:Capture['kind'],content:string)=>{setCaptures(old=>[{id:next(),kind,content:content.trim()},...old]);},
   removeCapture:(id:number)=>setCaptures(old=>old.filter(x=>x.id!==id)),
   addNote:(text:string)=>{const v=text.trim();if(v)setNotes(old=>old.some(n=>n.text===v)?old:[{id:next(),text:v},...old]);},

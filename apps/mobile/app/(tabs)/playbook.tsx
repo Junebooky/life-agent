@@ -39,8 +39,8 @@ export default function Playbook() {
     {notes.map(note => {
       const confirming = pendingDelete === note.id;
       return <Card key={note.id}>
-        <AppText>{note.text}</AppText>
-        <InlineDeleteAction item={note.text} confirming={confirming} question="이 기준을 삭제할까요?"
+        <AppText>{note.text}</AppText><Row title="기억으로 확인" subtitle="Life Memory에서 직접 승인" onPress={()=>router.push({pathname:'/intelligence/memory',params:{noteId:String(note.id)}})}/>
+        <InlineDeleteAction item={note.text} confirming={confirming} question="이 기준을 삭제할까요?" detail="별도로 승인한 기억은 Life Memory에서 관리합니다."
           onToggle={() => { setPendingDelete(confirming ? null : note.id); setNotice(''); }}
           onDelete={() => {
             removeNote(note.id);
