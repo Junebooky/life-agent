@@ -12,7 +12,7 @@ export function GlassSliderVisual({fraction,width,active,focused=false,disabled=
  </View>;
 }
 const s=StyleSheet.create({
- visual:{...StyleSheet.absoluteFillObject,justifyContent:'center'},disabled:{opacity:.45},
+ visual:{position:'absolute',left:0,right:0,top:0,bottom:0,justifyContent:'center'},disabled:{opacity:.45},
  track:{position:'absolute',left:t.slider.thumbWidth/2,right:t.slider.thumbWidth/2,height:t.slider.trackHeight,borderRadius:t.radius.pill,backgroundColor:t.color.silver,overflow:'hidden'},
  fill:{height:'100%',backgroundColor:t.color.aura,borderRadius:t.radius.pill},
  thumb:{position:'absolute',width:t.slider.thumbWidth,height:t.slider.thumbHeight,top:(t.slider.hitHeight-t.slider.thumbHeight)/2,borderRadius:t.radius.pill},
