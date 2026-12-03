@@ -12,3 +12,9 @@ For each step, start by checking shared components/tokens and the latest branch.
 ## Release blocker: Expo 56 / Hermes V1
 
 Expo Doctor reported 21 of 22 checks passing, with the Hermes V1 regression check failing for Expo 56.0.24 / React Native 0.85.3 and Hermes 250829098.0.10. The [official Expo notes](https://expo.dev/changelog/sdk-57#known-regressions) describe the memory regression and fixed SDK train. This blocks declaring native readiness; successful web or JavaScript bundle builds do not override it. Evaluate an isolated SDK upgrade and real-device checks before release. This change does not upgrade Expo or disable the Doctor check. Continue unaffected browser work on the review branch.
+
+## Browser regression: Inbox handoff
+
+Open Inbox with a synthetic HTTPS link and send it to Fit. The URL must remain outside the route query; only the local capture ID is passed. The product editor starts empty except for its source link. Reject an incomplete size row, require explicit confirmation for a valid row, then save. Change garment category and back: the same Inbox editor must not reopen from the already-saved handoff, and the saved product remains under its original category. A different Inbox capture still opens a new editor. Afterward record a synthetic fitting experience and explicitly select it as a reference. Verify Inbox notes reach Playbook and the enabled fit rule affects a recorded Decision. All operations still have their original persistence scope.
+
+With the Expo web export served using SPA fallback, run `python scripts/qa/fit-product-loop.py --base-url http://127.0.0.1:8756` in an environment with Python Playwright and Chromium. The script uses a fresh browser context and synthetic fixtures, and is not part of the native runtime or the default CI job.
