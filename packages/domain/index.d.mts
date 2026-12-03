@@ -16,3 +16,6 @@ export {importFitTable,validFitSnapshot} from './productCapture.mjs';
 
 export { nutritionFromLabel } from './nutrition.mjs';
 export type { NutritionBasis, NutritionLabel, NutritionComparison } from './nutrition.mjs';
+
+export {purchaseValue} from './spending.mjs';
+export type {PurchaseInput,PurchaseValue} from './spending.mjs';

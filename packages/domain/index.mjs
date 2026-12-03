@@ -39,3 +39,5 @@ export {bodyEase,parseBodyCircumference} from './bodyEase.mjs';
 export {importFitTable,validFitSnapshot} from './productCapture.mjs';
 
 export { nutritionFromLabel } from './nutrition.mjs';
+
+export {purchaseValue} from './spending.mjs';

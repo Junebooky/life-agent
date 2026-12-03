@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feat/foundation, booky/custom-me-shared-first]
+    branches: [feat/foundation, booky/custom-me-shared-first, feat/life-intelligence]
 permissions:
   contents: read
 jobs:
