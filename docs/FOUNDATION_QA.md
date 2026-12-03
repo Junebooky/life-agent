@@ -14,3 +14,15 @@ Validate the exact foundation commit before expanding the UI. Deploy the same Ex
 - [ ] Reproducible lockfile and Expo Doctor; native iOS/Android testing.
 ## Next
 Design-system polish after actual screen review. Expand original 24 screens first, then remaining logical screens. Use fixture data only until privacy and backend gates are passed.
+
+## Shared-first review: Studio Directory and browser checks
+
+Home → 전체 보기 opens the Studio Directory. Home and Directory use the same studio registry and shared cards. Only the four existing studio routes are listed; their demo and input limits are unchanged.
+
+- Chromium at 320, 390, 430 and 1366 CSS px: all four studio entries, each return to Directory, Directory return to Home, direct Directory entry, the four tabs' selected state, and no Directory viewport overflow.
+- Desktop keyboard: Tab reaches the studio entry with a visible outline; Enter opens it; Tab and Enter activate the shared Back control. The exported HTML sets Korean as the document language and includes main/navigation landmarks.
+- Simulated web preferences: reduced motion was active during the navigation smoke checks. Changing reduced transparency live switches Home's frosted card to solid. This does not replace a native accessibility review.
+- axe-core found no automated violations across 13 initial route views; this is not a manual screen-reader or complete WCAG evaluation.
+- The separate Inbox → Fit / Playbook → Decision browser regression passed again. Native Liquid Glass, CPU/memory, safe area and system keyboard behavior still require physical devices; the known Hermes regression remains a release blocker.
+
+With the Expo web export behind a local SPA fallback, run `python scripts/qa/studio-directory.py --base-url http://127.0.0.1:8756 --axe /path/to/axe.min.js`. The axe script is optional. These synthetic checks require Python Playwright and Chromium but add no application dependencies. Revert the Directory/review change if navigation regresses; no route IDs, stored records, or service settings are migrated.

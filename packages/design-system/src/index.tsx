@@ -23,10 +23,14 @@ export function AppText({ children, variant = 'body', muted = false, center = fa
 export function Screen({ children, bottom = 110 }: { children: ReactNode; bottom?: number }) {
   const { width } = useWindowDimensions();
   const wide = width >= 720;
-  return <SafeAreaView style={s.screen} edges={['top']}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, wide && s.contentWide, { paddingBottom: bottom }]}>{children}</ScrollView></SafeAreaView>;
+  return <SafeAreaView role={Platform.OS === 'web' ? 'main' : undefined} style={s.screen} edges={['top']}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, wide && s.contentWide, { paddingBottom: bottom }]}>{children}</ScrollView></SafeAreaView>;
 }
 export function Card({ children, style, tone = 'solid' }: { children: ReactNode; style?: ViewStyle; tone?: 'solid' | 'frosted' }) {
-  return <View style={[s.card, tone === 'frosted' && s.frostedCard, style]}>{children}</View>;
+  return tone === 'frosted' ? <FrostedCard style={style}>{children}</FrostedCard> : <View style={[s.card, style]}>{children}</View>;
+}
+function FrostedCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const opaque = useOpaqueGlass();
+  return <View style={[s.card, s.frostedCard, opaque && s.opaqueCard, style]}>{children}</View>;
 }
 export function Header({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) {
   return <View style={s.header}>
@@ -35,14 +39,20 @@ export function Header({ eyebrow, title, subtitle }: { eyebrow: string; title: s
     <AppText muted>{subtitle}</AppText>
   </View>;
 }
-export function SectionHeading({ title, detail }: { title: string; detail?: string }) {
-  return <View style={s.sectionHeading}><Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>{detail ? <AppText variant="caption" muted>{detail}</AppText> : null}</View>;
+export function SectionHeading({ title, detail, action }: { title: string; detail?: string; action?: ReactNode }) {
+  return <View style={s.sectionHeading}>
+    <View style={s.sectionHeadingRow}>
+      <Text accessibilityRole="header" style={[s.sectionTitle, s.sectionTitleFlexible]}>{title}</Text>
+      {action}
+    </View>
+    {detail ? <AppText variant="caption" muted>{detail}</AppText> : null}
+  </View>;
 }
 export function StatusTag({ children }: { children: ReactNode }) {
   return <View style={s.tag}><Text style={s.tagText}>{children}</Text></View>;
 }
 function Chevron({ back = false, muted = false }: { back?: boolean; muted?: boolean }) {
-  return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Svg width={15} height={15} viewBox="0 0 16 16"><Path d={back?'M10 3 5 8l5 5':'m6 3 5 5-5 5'} stroke={muted?t.color.muted:t.color.ink} strokeWidth={1.65} fill="none" strokeLinecap="round" strokeLinejoin="round"/></Svg></View>;
+  return <View pointerEvents="none" accessible={false} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Svg width={15} height={15} viewBox="0 0 16 16"><Path d={back?'M10 3 5 8l5 5':'m6 3 5 5-5 5'} stroke={muted?t.color.muted:t.color.ink} strokeWidth={1.65} fill="none" strokeLinecap="round" strokeLinejoin="round"/></Svg></View>;
 }
 export function BackButton({ onPress }: { onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="돌아가기" onPress={onPress} style={({ pressed }) => [s.back, pressed && { opacity: 0.65 }]}><Chevron back/><AppText variant="caption">돌아가기</AppText></Pressable>;
@@ -56,6 +66,13 @@ function useOpaqueGlass() {
   const prefs = useContext(GlassPreferences);
   const [opaque, setOpaque] = useState(Platform.OS === 'ios');
   useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia) {
+      const media = window.matchMedia('(prefers-reduced-transparency: reduce)');
+      const update = () => setOpaque(media.matches);
+      update();
+      media.addEventListener('change', update);
+      return () => media.removeEventListener('change', update);
+    }
     if (Platform.OS !== 'ios') return;
     let alive = true;
     AccessibilityInfo.isReduceTransparencyEnabled().then(v => { if (alive) setOpaque(v); }).catch(() => {});
@@ -99,7 +116,7 @@ export function SegmentedControl({ items, value, onChange }: { items: readonly {
 export type { ArtKind } from './StudioArt';
 import type { ArtKind } from './StudioArt';
 export function StudioCard({ kind, title, subtitle, onPress }: { kind: ArtKind; title: string; subtitle: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={title + ', ' + subtitle} onPress={onPress} style={({ pressed }) => [s.tile, pressed && {opacity:0.72}]}><View style={s.tileArt}><StudioArt kind={kind}/></View><View style={s.tileTitle}><Text style={s.tileLabel}>{title}</Text><Chevron/></View><AppText variant="caption" muted>{subtitle}</AppText></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS === 'web' ? undefined : title + ', ' + subtitle} onPress={onPress} style={({ pressed }) => [s.tile, pressed && {opacity:0.72}]}><View style={s.tileArt} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><StudioArt kind={kind}/></View><View style={s.tileTitle}><Text style={s.tileLabel}>{title}</Text><Chevron/></View><AppText variant="caption" muted>{subtitle}</AppText></Pressable>;
 }
 export function GlassTabBar({ items, selected, onChange }: { items: readonly { key: string; label: string; symbol: string }[]; selected: string; onChange: (key: string) => void }) {
   const [width, setWidth] = useState(0);
@@ -120,7 +137,10 @@ const s = StyleSheet.create({
   eyebrow: { color: t.color.ink, fontSize: 11, fontWeight: t.weight.medium, letterSpacing: 1.55 },
   headline: { color: t.color.ink, fontSize: t.type.display, fontWeight: t.weight.light, letterSpacing: -1.35, lineHeight: 47 },
   sectionHeading: { gap: t.space.xs, paddingTop: t.space.xs },
+  sectionHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
+  sectionTitleFlexible: { flexShrink: 1 },
   sectionTitle: { color: t.color.ink, fontSize: 22, fontWeight: t.weight.medium, lineHeight: 28, letterSpacing: -0.55 },
+  opaqueCard: { backgroundColor: t.color.paper },
   frostedCard: { backgroundColor: t.color.glass, gap: t.space.md },
   tag: { alignSelf:'flex-start', backgroundColor:t.color.selected, borderRadius:t.radius.pill, paddingHorizontal:t.space.md, paddingVertical:t.space.sm },
   tagText: { color:t.color.ink, fontSize:t.type.caption, fontWeight:t.weight.medium },
