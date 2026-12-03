@@ -27,3 +27,7 @@
 - Android and web are first-class targets. Life GlassMaterial is a maintained design renderer, not a temporary fallback. Use layered glass and motion on all adaptive controls; use bounded blur where supported. Never describe simulated optics as actual scene refraction.
 - Use platform-native controls (SwiftUI / Jetpack Compose) where they improve interaction; shared API and neutral Life design remain. Verify actual Android hardware independently of iOS. Maintain reduced-motion and opaque appearance options.
 - Add new graphic engines incrementally after real-device performance gates. Do not claim native QA or production graphics from bundle exports.
+
+## Optical & intelligence expansion
+- Skia runtime effects are opt-in, bounded and isolated. Web CanvasKit loads only on the optical lab; self-host its wasm asset. Keep fallback and do not claim actual scene refraction or measured FPS.
+- Session store is the single source for Inbox, Playbook, Rules, Decision and Universe. No real personal records in fixtures; no silent network access. Rules not connected to calculations must be labeled. Use deterministic domain functions for ranking; no recommendation when weights sum to zero.

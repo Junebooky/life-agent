@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { AppText, Card, Field, GlassButton, Header, Screen } from '@life/design-system';
-export default function Playbook() {
-  const [rules,setRules]=useState(['사이즈보다 실측을 비교한다.','영양성분은 100g 기준으로 비교한다.','가격보다 실제 사용 가치를 고려한다.']);
-  const [draft,setDraft]=useState('');
-  return <Screen><Header eyebrow="Personal knowledge" title="My playbook." subtitle="좋은 선택은 좋은 기준에서 시작해요."/><Card><Field accessibilityLabel="새 판단 기준" placeholder="나만의 판단 기준" value={draft} onChangeText={setDraft}/><GlassButton label="새 기준 추가" disabled={!draft.trim()} onPress={()=>{setRules(old=>[...old,draft.trim()]);setDraft('')}}/><AppText variant="caption" muted>세션 내 시연용 기록입니다.</AppText></Card>{rules.map((rule,i)=><Card key={i}><AppText variant="caption" muted>{String(i+1).padStart(2,'0')} / MY RULE</AppText><AppText variant="title">{rule}</AppText><GlassButton label="삭제" onPress={()=>setRules(old=>old.filter((_,j)=>i!==j))}/></Card>)}</Screen>;
+import {useState} from 'react';
+import {router} from 'expo-router';
+import {AppText,Card,Field,GlassButton,Header,Screen,Row} from '@life/design-system';
+import {useLifeSession} from '../../src/LifeSession';
+export default function Playbook(){
+ const {notes,addNote,removeNote}=useLifeSession();const [draft,setDraft]=useState('');
+ return <Screen><Header eyebrow="Personal knowledge" title="My playbook." subtitle="좋은 선택은 좋은 기준에서 시작해요."/><Row title="My Rules" subtitle="실제 판단에 사용하는 규칙" onPress={()=>router.push('/intelligence/rules')}/><Card><Field accessibilityLabel="새 생활 지식" placeholder="나만의 판단 기준" value={draft} onChangeText={setDraft} maxLength={2000}/><GlassButton label="새 지식 추가" disabled={!draft.trim()} onPress={()=>{addNote(draft);setDraft('')}}/><AppText variant="caption" muted>Life Inbox와 공유되는 세션 내 기록입니다.</AppText></Card>{notes.map(n=><Card key={n.id}><AppText variant="caption" muted>MY KNOWLEDGE</AppText><AppText variant="title">{n.text}</AppText><GlassButton label="삭제" onPress={()=>removeNote(n.id)}/></Card>)}</Screen>;
 }

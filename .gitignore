@@ -11,3 +11,5 @@ coverage/
 *.jks
 *.mobileprovision
 .DS_Store
+
+apps/mobile/public/canvaskit.wasm

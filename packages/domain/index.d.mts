@@ -1,3 +1,4 @@
 export function per100(amount: number, grams: number): number;
 export function proteinPer1000Won(protein: number, won: number): number;
 export function measurementDelta(reference: readonly number[], candidate: readonly number[]): number[];
+export function rankCandidates(candidates: readonly {id:string; scores:readonly number[]}[], weights:readonly number[]): {id:string;score:number}[];

@@ -10,3 +10,15 @@ export function measurementDelta(reference, candidate) {
   if (reference.length !== candidate.length || reference.some(x => !Number.isFinite(x) || x <= 0) || candidate.some(x => !Number.isFinite(x) || x <= 0)) throw new RangeError('Invalid measurements');
   return candidate.map((v,i) => Math.round((v-reference[i])*10)/10);
 }
+
+export function rankCandidates(candidates, weights) {
+  if (!Array.isArray(weights) || !weights.length || weights.some(w => !Number.isFinite(w) || w < 0 || w > 100)) throw new RangeError('Invalid weights');
+  const total=weights.reduce((a,b)=>a+b,0);
+  const ids=new Set();
+  for(const c of candidates) {
+    if(typeof c.id!=='string'||ids.has(c.id)||c.scores.length!==weights.length||c.scores.some(s=>!Number.isFinite(s)||s<0||s>100)) throw new RangeError('Invalid candidate');
+    ids.add(c.id);
+  }
+  if(total===0)return [];
+  return candidates.map(c=>({id:c.id,score:c.scores.reduce((sum,s,i)=>sum+s*weights[i],0)/total})).sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id));
+}

@@ -15,6 +15,7 @@
     "@life/motion": "*",
     "@expo/ui": "*",
     "expo-blur": "*",
-    "react-native-reanimated": "*"
+    "react-native-reanimated": "*",
+    "@shopify/react-native-skia": "*"
   }
 }
