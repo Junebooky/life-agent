@@ -97,7 +97,7 @@ with sync_playwright() as p:
 
     if args.axe:
         routes = ('home', 'studios', 'studios/fit', 'studios/color', 'studios/food',
-                  'studios/shop', 'agent', 'playbook', 'my', 'intelligence/inbox',
+                  'studios/shop', 'agent', 'playbook', 'my', 'experience-log', 'collection', 'intelligence/inbox',
                   'intelligence/rules', 'intelligence/universe', 'intelligence/decision')
         results = {}
         for route in routes:

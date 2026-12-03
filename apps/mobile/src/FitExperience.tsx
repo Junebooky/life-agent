@@ -104,11 +104,11 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
  <AppText variant="caption" muted>기기 저장은 My에서 직접 허용할 수 있습니다. 링크 자동 분석·OCR·가상 착용은 지원하지 않습니다.</AppText>
  </>;
 }
-export default function FitExperience({captureId,initialMode='compare'}:{captureId?:string;initialMode?:Mode}={}){
+export default function FitExperience({captureId,initialMode='compare',initialCategory='tee'}:{captureId?:string;initialMode?:Mode;initialCategory?:FitCategory}={}){
  const {fit,captures}=useLifeSession();
  const [savedCaptureId,setSavedCaptureId]=useState<string>();
  const sourceUrl=captureId&&captureId!==savedCaptureId?captures.find(c=>String(c.id)===captureId&&c.kind==='link')?.content:undefined;
- const [category,setCategory]=useState<FitCategory>('tee');
+ const [category,setCategory]=useState<FitCategory>(initialCategory);
  if(!fit.storageReady||fit.storageBusy)return <Screen><AppText muted>Fit 기록을 준비하고 있습니다.</AppText></Screen>;
  return <Screen bottom={48}><BackButton onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/><Header eyebrow="Size intelligence" title="Find your fit." subtitle="가장 만족했던 옷이 가장 좋은 출발점."/><AppText variant="caption" muted>GARMENT CATEGORY</AppText><View style={styles.sizeGrid}>{categories.map(c=><Pressable key={c.value} accessibilityRole="button" accessibilityState={{selected:category===c.value}} onPress={()=>setCategory(c.value)} style={[styles.categoryTile,category===c.value&&styles.activeSize]}><AppText center variant="caption">{c.label}</AppText></Pressable>)}</View><CategoryFit key={category} category={category} sourceUrl={sourceUrl} initialMode={initialMode} onCaptureSaved={()=>setSavedCaptureId(captureId)}/><Row title="Fit 데이터 저장 및 삭제" subtitle={fit.storageMessage} onPress={()=>router.push('/fit-privacy')}/></Screen>;
 }

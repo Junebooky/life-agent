@@ -27,10 +27,12 @@ The five items above record the initial delivery order. From this checkpoint, us
 | Milestone | Execution and gates |
 | --- | --- |
 | 1. Foundation | Shared design, browser QA, and JS exports verified on the review branch. Expo Doctor and physical-device validation remain open. |
-| 2. Complete UI | Studio Directory shipped. Continue with Fit Experience Log, My Collection from existing user records, and Decision History. Inventory remaining routes/states against the Master Plan; build real interactions with approved inputs before exposing each screen. |
+| 2. Complete UI | Studio Directory shipped. Fit Experience Log and My Collection present existing user records. Continue with Decision History. Inventory remaining routes/states against the Master Plan; build real interactions with approved inputs before exposing each screen. |
 | 3. Motion | Audit current shared Cinematic primitives and reduced-motion alternatives, then refine measured issues. New engines, native visual/performance testing, and video services are separate gates, not implied by web effects. |
 | 4. Intelligence | First verify local source evidence, explicit confirmation, rules, deterministic outputs, and feedback. Mark unconnected rules and extraction honestly; no silent source access. |
 | 5. End-to-end | Fit and nutrition user-input comparisons with real unit validation, source display, deterministic results and explicit storage/consent controls. |
 | 6. Release | Full browser regression and UI review, then physical-device and Expo Doctor gates. No preview-as-production or JS-export-as-native claims. |
 
 Experience Log reuses the existing Fit session and the same card as Fit Studio. It lists only explicitly recorded experiences, has a loading/empty/recorded state, and exposes no new storage. Browser coverage: empty log; record within Fit; log opens through My and Fit; explicit opt-in restores the same experience after refresh; reset removes it. Roll back the view and entry points without changing the record format or session.
+
+My Collection reads user and experience-derived garment references and user-entered product size tables directly from Fit, excluding examples. Each list has a real empty state and links to the relevant Fit category without modifying its selected reference. Browser smoke tests cover the empty state, two populated lists and links; no duplicate store is created.
