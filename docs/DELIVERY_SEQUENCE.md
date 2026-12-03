@@ -36,3 +36,19 @@ The five items above record the initial delivery order. From this checkpoint, us
 Experience Log reuses the existing Fit session and the same card as Fit Studio. It lists only explicitly recorded experiences, has a loading/empty/recorded state, and exposes no new storage. Browser coverage: empty log; record within Fit; log opens through My and Fit; explicit opt-in restores the same experience after refresh; reset removes it. Roll back the view and entry points without changing the record format or session.
 
 My Collection reads user and experience-derived garment references and user-entered product size tables directly from Fit, excluding examples. Each list has a real empty state and links to the relevant Fit category without modifying its selected reference. Browser smoke tests cover the empty state, two populated lists and links; no duplicate store is created.
+
+Decision History presents the same session records from Decision Studio, My and My Universe. Records show the saved weights and filter, clearly identify the exercise as a synthetic comparison, and use the existing removal operation; no change to storage semantics.
+
+### Milestone 2 coverage inventory
+
+The first 24 logical screens/states in the Master Plan are Core, Studios, Personal Data and Experience Flow below. Existing in-flow states do not need duplicate screens solely to reach a count.
+
+| Group | Usable now | Next or gated |
+| --- | --- | --- |
+| Core (5) | Home, Agent shell, Playbook, My, Studio Directory | Agent only exposes supported actions, not live AI. |
+| Studios (8) | Color preview, Fit, Nutrition demo, Smart Shopping, reference garments in Fit | Body currently supports explicit measurements in Fit, not visual analysis; Face and Style remain unimplemented. Do not simulate analysis of the user's photo. |
+| Personal Data (6) | Collection, Experience Log, experience entry in Fit, knowledge entry in Playbook, Fit Privacy/Data | Product settings need to expose only real controls. |
+| Experience Flow (5) | Existing scoped empty, waiting and outcome states in verified routes | Onboarding for real first actions and privacy boundaries is next. Photo permission and progress/result states for real photo analysis depend on approved processing and consent. |
+| Intelligence checkpoint | Existing Inbox, Rules, Universe, Decision Studio, Decision History | Remaining intelligence views depend on real data contracts; advance to Milestone 4 after the shared-motion work. |
+
+Keep the next change scoped to a dismissible start guide using existing screens and no new personal data permissions. After that, inventory and implement concrete missing UI states or settings before moving on to the shared-motion audit.

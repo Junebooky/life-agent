@@ -98,7 +98,8 @@ with sync_playwright() as p:
     if args.axe:
         routes = ('home', 'studios', 'studios/fit', 'studios/color', 'studios/food',
                   'studios/shop', 'agent', 'playbook', 'my', 'experience-log', 'collection', 'intelligence/inbox',
-                  'intelligence/rules', 'intelligence/universe', 'intelligence/decision')
+                  'intelligence/rules', 'intelligence/universe', 'intelligence/decision',
+                  'intelligence/decision-history')
         results = {}
         for route in routes:
             page = browser.new_page(locale='ko-KR', reduced_motion='reduce')
