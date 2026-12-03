@@ -136,6 +136,10 @@ with sync_playwright() as pw:
         candidate.evaluate(observer)
         before_svg = plot.locator('svg').evaluate('el => new XMLSerializer().serializeToString(el)')
         button(r'^XL\b').click()
+        summary = page.get_by_test_id('fit-size-summary')
+        expect(summary).to_contain_text('XL · 3개 항목 허용 범위 초과')
+        expect(summary).to_contain_text('어깨 +4 cm · 가슴 단면 +4 cm · 총장 +3.5 cm')
+        assert '소매' not in summary.inner_text(), 'Exactly +2 cm is not outside the limit'
         val(0, '+4 cm')
         val(1, '+4 cm')
         val(2, '+3.5 cm')
