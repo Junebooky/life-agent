@@ -9,7 +9,7 @@ export const fitCategories={
 function fields(category){if(!Object.hasOwn(fitCategories,category))throw new RangeError('Unknown category');return fitCategories[category].fields;}
 export function normalizeFitValues(category,values,unit='cm'){
  if(!['cm','in'].includes(unit)||!Array.isArray(values)||values.length!==fields(category).length)throw new RangeError('Invalid units or dimensions');
- return values.map(v=>{if(typeof v!=='string'||!/^\d+(?:\.\d{1,2})?$/.test(v.trim()))throw new RangeError('Missing or invalid measurement');const n=Number(v)*(unit==='in'?2.54:1);if(!Number.isFinite(n)||n<=0||n>200)throw new RangeError('Invalid measurement range');return Math.round(n*100)/100;});
+ return values.map(v=>{if(typeof v!=='string'||!/^\d+(?:\.\d{1,2})?$/.test(v.trim()))throw new RangeError('Missing or invalid measurement');const n=Number(v)*(unit==='in'?2.54:1);if(!Number.isFinite(n)||n<=0||n>200)throw new RangeError('Invalid measurement range');const rounded=Math.round(n*100)/100;if(rounded<=0)throw new RangeError('Measurement rounds to zero');return rounded;});
 }
 export function parseSizeTable(category,text,unit='cm'){
  if(typeof text!=='string'||text.length>5000)throw new RangeError('Invalid table');

@@ -20,17 +20,17 @@ function UnitSelector({unit,onChange}:{unit:'cm'|'in';onChange:(v:'cm'|'in')=>vo
  return <SegmentedControl items={[{label:'cm',value:'cm'},{label:'inch',value:'in'}]} value={unit} onChange={v=>onChange(v as 'cm'|'in')}/>;
 }
 function ProductEditor({category,onDone,sourceUrl}:{category:FitCategory;onDone:()=>void;sourceUrl?:string}){
- const {fit}=useLifeSession(),product=sourceUrl?undefined:fit.products[category],labels=fitCategories[category].fields;
+ const {fit}=useLifeSession(),product=sourceUrl||fit.products[category]?.source==='example'?undefined:fit.products[category],labels=fitCategories[category].fields;
  const [name,setName]=useState(product?.name??''),[url,setUrl]=useState(sourceUrl??product?.url??''),[table,setTable]=useState(product?.rows.map(r=>[r.label,...r.measurements].join(',')).join('\n')??''),[unit,setUnit]=useState<'cm'|'in'>('cm'),[error,setError]=useState('');
  const [checked,setChecked]=useState(false),[preview,setPreview]=useState<FitCandidate[]|null>(null);
  function review(){try{setPreview(importFitTable(category,table,unit));setChecked(false);setError('')}catch{setPreview(null);setError('측정 열 이름, 단면 여부, 행 개수와 숫자를 확인하세요.')}}
  function save(){try{if(!name.trim()||!validURL(url)||!checked)throw Error('상품명·링크 형식·측정 기준 확인을 확인하세요.');if(!preview)throw Error('사이즈표 확인을 먼저 진행하세요.');const rows=preview;fit.saveProduct(category,{name:name.trim(),url:url.trim(),rows,source:'user'});onDone();}catch(e){setError(e instanceof RangeError?'행 형식, 실측 개수, 범위, 중복 사이즈를 확인하세요.':e instanceof Error?e.message:'입력을 확인하세요.');}}
- return <Card><AppText variant="heading">상품 사이즈표</AppText><AppText variant="caption" muted>{product?.source==='example'?'초기 예시 상품 · 실제 판매 정보가 아닙니다. 직접 입력 후 확인하세요.':'직접 입력 · 외부 페이지를 자동으로 읽지 않습니다.'}</AppText>
+ return <Card><AppText variant="heading">상품 사이즈표</AppText><AppText variant="caption" muted>{product?.source==='example'?'초기 예시 상품 · 실제 판매 정보가 아닙니다. 직접 입력 후 확인하세요.':'직접 입력 · 외부 페이지를 자동으로 읽지 않습니다. 저장하면 이 카테고리의 기존 상품을 교체합니다.'}</AppText>
  <Field accessibilityLabel="상품 이름" placeholder="상품 이름" value={name} onChangeText={setName} maxLength={80}/>
  <Field accessibilityLabel="상품 링크" placeholder="https://... (선택)" value={url} onChangeText={setUrl} autoCapitalize="none" maxLength={1000}/>
  <UnitSelector unit={unit} onChange={v=>{setUnit(v);setChecked(false);setPreview(null)}}/>
  <AppText variant="caption" muted>쇼핑몰 표를 복사해 붙여넣으세요. 열 이름이 명확한 쉼표/탭 표 또는 사이즈,{labels.join(', ')} 순서의 헤더 없는 행을 지원합니다.</AppText>
- <Field accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={v=>{setTable(v);setChecked(false);setPreview(null)}} placeholder={'M,'+labels.map(()=> '실측').join(',')} maxLength={5000} style={{minHeight:138,textAlignVertical:'top'}}/>
+ <Field accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={v=>{setTable(v);setChecked(false);setPreview(null)}} placeholder={'사이즈,'+labels.join(',')+'\nM,'+labels.map(()=> '실측').join(',')} maxLength={5000} style={{minHeight:138,textAlignVertical:'top'}}/>
  <AppText variant="caption" muted>가슴·허리·허벅지·밑단 단면은 평평하게 놓고 잰 폭. 목둘레만 의류 둘레. 쇼핑몰의 측정 방식과 일치하는지 확인하세요.</AppText>
  <GlassButton label="사이즈표 확인" onPress={review} disabled={!table.trim()}/>{preview&&<View style={styles.group}><AppText variant="title">확인된 표 · cm</AppText>{preview.map(r=><View key={r.label} style={styles.group}><AppText>{r.label}</AppText><AppText variant="caption" muted>{labels.map((l,i)=>l+' '+r.measurements[i]+'cm').join(' · ')}</AppText></View>)}</View>}
  <Pressable accessibilityRole="checkbox" disabled={!preview} accessibilityState={{checked,disabled:!preview}} onPress={()=>setChecked(v=>!v)} style={styles.check}><AppText>{checked?'✓':'○'} 측정 항목·단위·순서를 확인했습니다.</AppText></Pressable>
@@ -52,10 +52,11 @@ function MemoryEditor({category,product,size,onDone}:{category:FitCategory;produ
 function CategoryFit({category,sourceUrl}:{category:FitCategory;sourceUrl?:string}){
  const {fit}=useLifeSession(),labels=fitCategories[category].fields;
  const refs=fit.references.filter(r=>r.category===category),product=fit.products[category],prefs=fit.preferences[category]??defaultFitPreferences(category);
- const [mode,setMode]=useState<Mode>(sourceUrl?'product':'compare'),[refId,setRefId]=useState<number|undefined>(refs[0]?.id),[size,setSize]=useState('M'),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
+ const [mode,setMode]=useState<Mode>(sourceUrl?'product':'compare'),[size,setSize]=useState('M'),[editId,setEditId]=useState<number|undefined>(),[editor,setEditor]=useState(false),[showPrefs,setShowPrefs]=useState(false),[recording,setRecording]=useState(false),[message,setMessage]=useState('');
  const [incoming,setIncoming]=useState(sourceUrl);
  const [basis,setBasis]=useState<'garment'|'body'>('garment'),[showDetails,setShowDetails]=useState(false);
- const reference=refs.find(r=>r.id===refId)??refs[0];
+ const reference=refs.find(r=>r.id===fit.selectedReferences[category])??refs.find(r=>r.source!=='example')??refs[0];
+ const setRefId=(id:number)=>fit.selectReference(category,id);
  const ranked=reference&&product?fitRanking(category,reference.measurements,product.rows,prefs.weights,prefs.tolerances):[];
  const best=ranked[0],selected=ranked.find(r=>r.label===size)??best;
  const tied=best?ranked.filter(r=>r.within===best.within&&Math.abs(r.excess-best.excess)<1e-8&&Math.abs(r.distance-best.distance)<1e-8):[];

@@ -24,6 +24,7 @@ export function validFitSnapshot(s){
  if(!Object.entries(s.body).every(([k,v])=>['chest','waist'].includes(k)&&num(v,.000001,300)))return false;
  if(!s.references.every(r=>obj(r)&&id(r.id)&&str(r.name,160)&&dims(r.category,r.measurements)&&['example','user','experience'].includes(r.source)))return false;
  if(!s.experiences.every(r=>obj(r)&&id(r.id)&&str(r.product,160)&&str(r.size,20)&&dims(r.category,r.measurements)&&Number.isInteger(r.rating)&&num(r.rating,1,5)&&str(r.note,500)))return false;
+ if(s.selectedReferences!==undefined&&(!obj(s.selectedReferences)||!Object.entries(s.selectedReferences).every(([k,v])=>cat(k)&&id(v)&&s.references.some(r=>r.id===v&&r.category===k))))return false;
  const ids=[...s.references,...s.experiences].map(r=>r.id);if(new Set(ids).size!==ids.length)return false;
  for(const [k,p] of Object.entries(s.products)){
   if(!cat(k)||!obj(p)||!str(p.name,80)||!str(p.url,1000)||!['example','user'].includes(p.source)||!Array.isArray(p.rows)||p.rows.length<1||p.rows.length>20||!p.rows.every(r=>obj(r)&&str(r.label,20)&&r.label.trim()&&dims(k,r.measurements)))return false;
