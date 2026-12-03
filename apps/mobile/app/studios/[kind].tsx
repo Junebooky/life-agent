@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import FitExperience from '../../src/FitExperience';
+import { PurchaseExperience } from '../../src/PurchaseExperience';
 import { NutritionCompare } from '../../src/NutritionCompare';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -24,6 +25,6 @@ export default function Studio(){
   return <Screen bottom={48}><BackButton onPress={()=>router.canGoBack()?router.back():router.replace('/home')}/>
   {kind==='color'?<><Header eyebrow="Color studio" title="Color. Reimagined." subtitle="같은 당신, 새로운 컬러."/><ComparisonStage><Svg width="100%" height={230} viewBox="0 0 240 230"><Rect width="240" height="230" rx="20" fill="#F2F2F5"/><Path d="M101 95V131Q120 151 139 131V95" fill="#D5AD95"/><Path d="M85 54Q120 12 155 54V93Q120 139 85 93Z" fill="#E4C1AA"/><Path d="M85 70Q64 20 120 19Q171 19 155 70L143 45Q116 52 105 42L90 63Z" fill="#443C39"/><Path d="M101 128L65 140 33 186 67 210 77 191V230H163V191L173 210 207 186 175 140 139 128Q120 150 101 128Z" fill={color}/></Svg><AppText variant="caption" muted>가상 인물 · 고정 배경</AppText></ComparisonStage><SegmentedControl items={palette} value={color} onChange={c=>{setColor(c);setSaved(false)}}/><GlassButton label={saved?'선호 컬러 선택됨':'이 컬러 선택'} onPress={()=>setSaved(true)}/><AppText variant="caption" muted>현재 화면의 선택 상태만 저장됩니다. 실제 퍼스널컬러 진단은 아닙니다.</AppText></>:
   kind==='food'?<><Header eyebrow="Nutrition studio" title="Better by choice." subtitle="같은 기준으로 더 좋은 영양을."/><SegmentedControl items={[{label:'비교 예시',value:'demo'},{label:'직접 입력',value:'user'}]} value={nutritionMode} onChange={setNutritionMode}/>{nutritionMode==='user' ? <NutritionCompare/> : <><Card><StudioArt kind="food"/><AppText variant="caption" muted>{metric==='value'?'1,000원당 단백질':metric==='sugar'?'100g당 당류':'100g당 단백질'}</AppText><LivingNumber value={score(ranked[0])} decimals={1} unit="g"/></Card><SegmentedControl items={[{label:'고단백',value:'protein'},{label:'가성비',value:'value'},{label:'저당',value:'sugar'}]} value={metric} onChange={setMetric}/>{ranked.map(f=><Card key={f.name}><AppText variant="title">{f.name} · {score(f).toFixed(1)}g</AppText><AnimatedBar fraction={score(f)/Math.max(...ranked.map(score))} label={f.name+' 비교 수치'}/><AppText variant="caption" muted>{f.g}g · {f.w.toLocaleString()}원</AppText></Card>)}<AppText variant="caption" muted>가상 상품을 실제 계산식으로 비교한 예시입니다.</AppText></>}</>:
-  <><Header eyebrow="Smart shopping" title="Before you buy." subtitle="나의 기준으로 구매하기."/><Card><StudioArt kind="shop"/><AppText variant="title">구매 후보 비교</AppText><AppText muted>상품 링크와 사이즈표를 직접 입력하고 기준 의류 실측으로 비교하세요. 자동 추출은 아직 지원하지 않습니다.</AppText><GlassButton label="상품 사이즈 비교" onPress={()=>router.push('/studios/fit')}/></Card></>}
+  <><Header eyebrow="Smart shopping" title="Should I buy it?" subtitle="마음에 드는 것과 필요한 것 사이."/><PurchaseExperience key={captureId??'purchase'} captureId={captureId}/></>}
   </Screen>;
 }

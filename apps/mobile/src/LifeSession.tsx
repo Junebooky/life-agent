@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useState,type ReactNode} from 'react';
+import type {PurchaseRecord} from './PurchaseRecord';
 import {useFitSession} from './FitSession';
 export type ReferenceGarment={measurements:number[];name:string;custom:boolean};
 export type Capture={id:number;kind:'link'|'note';content:string};
@@ -13,8 +14,9 @@ function useSessionState(){
  const [captures,setCaptures]=useState<Capture[]>([]);
  const [fitRule,setFitRule]=useState(false);
  const [notes,setNotes]=useState<Note[]>([]);
+ const [purchases,setPurchases]=useState<PurchaseRecord[]>([]);
  const [decisions,setDecisions]=useState<Decision[]>([]);
- return {captures,fitRule,setFitRule,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
+ return {purchases,savePurchase:(record:Omit<PurchaseRecord,'id'>)=>setPurchases(old=>[{...record,id:next()},...old]),removePurchase:(id:number)=>setPurchases(old=>old.filter(r=>r.id!==id)),captures,fitRule,setFitRule,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
   addCapture:(kind:Capture['kind'],content:string)=>{setCaptures(old=>[{id:next(),kind,content:content.trim()},...old]);},
   removeCapture:(id:number)=>setCaptures(old=>old.filter(x=>x.id!==id)),
   addNote:(text:string)=>{const v=text.trim();if(v)setNotes(old=>old.some(n=>n.text===v)?old:[{id:next(),text:v},...old]);},

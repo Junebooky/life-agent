@@ -36,6 +36,7 @@ export default function Inbox(){
    </> : <GlassButton label="의류 사이즈 비교로 보내기"
     onPress={() => router.push({ pathname: '/studios/[kind]', params: { kind: 'fit', captureId: String(c.id) } })}/>
    : <GlassButton label={noteSaved ? 'Playbook에 담김' : 'Playbook에 담기'} disabled={noteSaved} onPress={() => addNote(c.content)}/>}
+   {c.kind==='link'&&<Row title="구매 가치 분석" subtitle="이 링크를 후보로 전달 · 직접 정보 입력" onPress={()=>router.push({pathname:'/studios/shop',params:{captureId:String(c.id)}})}/>}
    <InlineDeleteAction item={(c.kind === 'link' ? '링크 ' : '메모 ') + c.content} confirming={confirming}
     question={c.kind === 'link' ? '이 링크를 Inbox에서 지울까요?' : '이 메모를 Inbox에서 지울까요?'}
     detail={linked.length ? 'Fit에 등록한 상품과 실측은 그대로 남아요.' : noteSaved ? 'Playbook에 담은 메모는 그대로 남아요.' : undefined}
