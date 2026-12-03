@@ -114,10 +114,25 @@ with sync_playwright() as p:
             ]})
             expect(hero).to_have_css('background-color', 'rgb(255, 255, 255)')
             print('PASS live web reduced transparency changes the frosted Home card to solid', flush=True)
+            cdp.send('Emulation.setEmulatedMedia', {'features': [
+                {'name': 'prefers-reduced-transparency', 'value': 'no-preference'},
+                {'name': 'prefers-reduced-motion', 'value': 'reduce'},
+            ]})
+            expect(hero).to_have_css('background-color', 'rgba(255, 255, 255, 0.85)')
+            page.get_by_role('tab', name='내 정보', exact=True).filter(visible=True).click()
+            control('^화면 및 데이터 설정').click()
+            assert page.url.endswith('/settings')
+            control('^투명도 줄이기$').click()
+            control('^돌아가기$').click()
+            page.get_by_role('tab', name='홈', exact=True).filter(visible=True).click()
+            expect(hero).to_have_css('background-color', 'rgb(255, 255, 255)')
+            page.reload()
+            expect(hero).to_have_css('background-color', 'rgba(255, 255, 255, 0.85)')
+            print('PASS app-level opaque setting follows navigation and resets after reload', flush=True)
         ctx.close()
 
     if args.axe:
-        routes = ('home', 'start', 'studios', 'studios/fit', 'studios/color', 'studios/food',
+        routes = ('home', 'start', 'settings', 'studios', 'studios/fit', 'studios/color', 'studios/food',
                   'studios/shop', 'agent', 'playbook', 'my', 'experience-log', 'collection', 'intelligence/inbox',
                   'intelligence/rules', 'intelligence/universe', 'intelligence/decision',
                   'intelligence/decision-history')

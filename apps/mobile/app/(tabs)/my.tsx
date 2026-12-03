@@ -19,6 +19,7 @@ export default function My() {
     <Row title="My Universe" subtitle="내 데이터 연결 보기" onPress={() => router.push('/intelligence/universe')}/>
     <Row title="My Rules" subtitle="판단 기준 관리" onPress={() => router.push('/intelligence/rules')}/>
     <Row title="Life Inbox" subtitle="저장한 링크와 메모" onPress={() => router.push('/intelligence/inbox')}/>
+    <Row title="화면 및 데이터 설정" subtitle="유리 효과와 Fit 저장" onPress={() => router.push('/settings')}/>
     <SectionHeading title="스튜디오와 도구"/>
     <Row title="Color Studio" subtitle="선호 컬러 비교" onPress={() => router.push('/studios/color')}/>
     <Row title="기준 의류" subtitle="내 옷 실측 관리" onPress={() => router.push('/studios/fit')}/>
