@@ -11,18 +11,20 @@ type Props = {
   surfaceStyle?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   selected?: boolean;
+  disabled?: boolean;
   emphasis?: 'subtle' | 'compact';
 };
 
 // Only the painted surface animates; layout, focus and the touch target stay put.
-export function CinematicPressable({ children, onPress, style, surfaceStyle, accessibilityLabel, selected, emphasis = 'subtle' }: Props) {
+export function CinematicPressable({ children, onPress, style, surfaceStyle, accessibilityLabel, selected, disabled = false, emphasis = 'subtle' }: Props) {
   const motion = usePressMotion(t.motion.press, emphasis === 'compact' ? 0.97 : 0.985);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-    accessibilityState={Platform.OS === 'web' || selected === undefined ? undefined : { selected }}
+    accessibilityState={{ disabled, ...(Platform.OS === 'web' || selected === undefined ? {} : { selected }) }}
+    disabled={disabled}
     aria-pressed={Platform.OS === 'web' ? selected : undefined}
     onPress={onPress} onPressIn={motion.onPressIn} onPressOut={motion.onPressOut} style={style}>
-    <Animated.View style={[s.surface, surfaceStyle, motion.style]}>{children}</Animated.View>
+    <Animated.View style={[s.surface, surfaceStyle, disabled && s.disabled, motion.style]}>{children}</Animated.View>
   </Pressable>;
 }
 
-const s = StyleSheet.create({ surface: { flex: 1, minWidth: 0 } });
+const s = StyleSheet.create({ surface: { flex: 1, minWidth: 0 }, disabled: { opacity: 0.5 } });

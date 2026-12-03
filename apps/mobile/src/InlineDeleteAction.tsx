@@ -6,15 +6,19 @@ function excerpt(text: string) {
   return chars.slice(0, 42).join('') + (chars.length > 42 ? '…' : '');
 }
 
-export function InlineDeleteAction({item, confirming, question, detail, onToggle, onDelete}: {
-  item: string;
+export function InlineDeleteAction({item, confirming, question, detail, onToggle, onDelete, disabled = false, launchLabel = '삭제', confirmLabel = '삭제 확인'}: {
+  item?: string;
+  launchLabel?: string;
+  confirmLabel?: string;
+  disabled?: boolean;
   confirming: boolean;
   question: string;
   detail?: string;
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  const label = excerpt(item);
+  const context = item ? ': ' + excerpt(item) : '';
+  const actionLabel = confirming ? '취소' : launchLabel;
   return <View style={styles.block}>
     {confirming && <View style={styles.message} aria-live="polite" accessibilityLiveRegion="polite">
       <AppText variant="caption" muted>{question}</AppText>
@@ -22,12 +26,12 @@ export function InlineDeleteAction({item, confirming, question, detail, onToggle
     </View>}
     <View style={styles.actions}>
       <CinematicPressable style={styles.target} surfaceStyle={styles.action}
-        accessibilityLabel={(confirming ? '취소: ' : '삭제: ') + label} onPress={onToggle}>
-        <AppText variant="caption" center>{confirming ? '취소' : '삭제'}</AppText>
+        disabled={disabled} accessibilityLabel={actionLabel + context} onPress={onToggle}>
+        <AppText variant="caption" center>{actionLabel}</AppText>
       </CinematicPressable>
       {confirming && <CinematicPressable style={styles.target} surfaceStyle={[styles.action, styles.confirm]}
-        accessibilityLabel={'삭제 확인: ' + label} onPress={onDelete}>
-        <AppText variant="caption" center>삭제 확인</AppText>
+        disabled={disabled} accessibilityLabel={confirmLabel + context} onPress={onDelete}>
+        <AppText variant="caption" center>{confirmLabel}</AppText>
       </CinematicPressable>}
     </View>
   </View>;

@@ -23,6 +23,7 @@ python3 scripts/qa/inbox-delete.py
 python3 scripts/qa/playbook-provenance.py
 python3 scripts/qa/rule-provenance.py
 python3 scripts/qa/fit-product-loop.py
+python3 scripts/qa/fit-privacy-reset.py
 python3 scripts/qa/fit-body-circumference.py
 python3 scripts/qa/fit-input-recovery.py
 python3 scripts/qa/fit-musinsa-size-table.py
@@ -53,3 +54,5 @@ The original browser flow exposed three identical delete buttons and one activat
 A fresh session has no saved notes. The Playbook input shows an example as guidance only; notes and the Universe knowledge count reflect explicit additions from Playbook or Inbox. A duplicate notice leaves the draft intact, and a browser refresh confirms that notes are session-only.
 
 Inbox deletion confirms the exact item and explains scope. Removing a shared item from Inbox does not alter a copied Playbook note or a previously registered Fit product or reference.
+
+Fit reset follows the same cancel-first confirmation. Verify that confirming clears current Fit records and the saved browser copy, turns off local opt-in after reload, and leaves other session records untouched.
