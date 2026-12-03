@@ -37,3 +37,5 @@ export {garmentGeometry,fitGeometryBounds} from './fitGeometry.mjs';
 export {bodyEase,parseBodyCircumference} from './bodyEase.mjs';
 
 export {importFitTable,validFitSnapshot} from './productCapture.mjs';
+
+export { nutritionFromLabel } from './nutrition.mjs';

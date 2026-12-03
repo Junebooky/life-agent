@@ -13,3 +13,6 @@ export type {FitGeometry,FitBounds,FitGuide} from './fitGeometry.mjs';
 export {bodyEase,parseBodyCircumference} from './bodyEase.mjs';
 
 export {importFitTable,validFitSnapshot} from './productCapture.mjs';
+
+export { nutritionFromLabel } from './nutrition.mjs';
+export type { NutritionBasis, NutritionLabel, NutritionComparison } from './nutrition.mjs';
