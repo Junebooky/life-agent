@@ -11,3 +11,8 @@
 - Mark fixtures, demo results and unimplemented capabilities clearly. No fake success or analysis progress.
 - Work on feature branches, test typecheck/domain/build, report failures. Do not merge untested changes.
 - Read docs/MASTER_PLAN.md and docs/DEVELOPMENT_BLUEPRINT.md before expanding scope.
+
+## Sprint protocol
+- Before editing, propose a concrete strategy: goal, current evidence, scope, affected components, tradeoffs, acceptance tests, rollout and rollback. Then proceed within the user's authorized scope; do not require repetitive approval unless a material new decision needs it.
+- After implementation, report the exact commit, test and deployment results, unverified items, deviations and next strategy. Never present a successful build as visual or native QA.
+- Use a preview deployment for design review; preserve main until the release gates and user-facing review are satisfied.
