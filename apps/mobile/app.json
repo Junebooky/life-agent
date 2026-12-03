@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Life.",
+    "slug": "life-agent",
+    "version": "0.1.0",
+    "scheme": "life",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
+  }
+}

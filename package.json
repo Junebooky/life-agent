@@ -1,0 +1,19 @@
+{
+  "name": "life-agent",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "npm run start -w @life/mobile",
+    "web": "npm run web -w @life/mobile",
+    "typecheck": "npm run typecheck -w @life/mobile",
+    "test": "node --test packages/domain/*.test.mjs",
+    "build": "npm run build -w @life/mobile"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

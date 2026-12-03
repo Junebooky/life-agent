@@ -1,0 +1,17 @@
+{
+  "name": "@life/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*",
+    "expo-glass-effect": "*",
+    "expo-linear-gradient": "*",
+    "expo-haptics": "*",
+    "react-native-svg": "*",
+    "react-native-safe-area-context": "*",
+    "@life/motion": "*"
+  }
+}

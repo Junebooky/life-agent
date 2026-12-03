@@ -1,0 +1,13 @@
+# Life. engineering rules
+- Mobile-first Expo + TypeScript. Keep one design system across iOS, Android and web.
+- Apple Cinematic, neutral Liquid Glass primary buttons and floating navigation; never use generic blue or graphite CTA buttons.
+- Light 300 headings, regular 400 body, medium 500 only as needed. Preserve readable Korean text and accessible contrast.
+- No decorative borders between sections; use whitespace, white surfaces and soft shadows. Focus and semantic outlines are allowed.
+- Reuse @life/design-system and @life/motion; no per-screen reinvention of shared controls or hardcoded design colors (domain-specific palettes/data art are exceptions).
+- Honor reduced motion/transparency. Test native glass on supported iOS and use fallback elsewhere.
+- AI must select validated registered components, never execute generated UI code. Compute numeric comparisons in @life/domain.
+- Distinguish user facts, inferred preferences and approved rules. Do not silently promote inference to fact.
+- No private data, real face images, API keys or credentials in Git. Never put service secrets into mobile bundles.
+- Mark fixtures, demo results and unimplemented capabilities clearly. No fake success or analysis progress.
+- Work on feature branches, test typecheck/domain/build, report failures. Do not merge untested changes.
+- Read docs/MASTER_PLAN.md and docs/DEVELOPMENT_BLUEPRINT.md before expanding scope.
