@@ -13,6 +13,12 @@ const fields = [
   { key: 'priceWon', label: '한 팩 가격', unit: '원', keyboard: 'number-pad' },
 ] as const;
 const bases = [{ value: '100g', label: '100g 기준' }, { value: 'package', label: '한 팩 전체' }] as const;
+const metrics = [
+  { value: 'proteinPer100g', label: '단백질', title: '100g당 단백질' },
+  { value: 'sugarPer100g', label: '당류', title: '100g당 당류' },
+  { value: 'proteinPer1000Won', label: '가격 대비', title: '1,000원당 단백질' },
+] as const;
+type Metric = typeof metrics[number]['value'];
 const errors: Record<string, string> = {
   name: '상품명을 입력해 주세요.',
   packageGrams: '한 팩의 전체 중량을 g으로 입력해 주세요.',
@@ -25,6 +31,8 @@ export function NutritionCompare() {
   const [items, setItems] = useState(() => [blank(), blank()]);
   const [result, setResult] = useState<NutritionComparison[] | null>(null);
   const [error, setError] = useState('');
+  const [metric, setMetric] = useState<Metric>('proteinPer100g');
+  const activeMetric = metrics.find(option => option.value === metric) ?? metrics[0];
   function update(index: number, values: Partial<Draft>) {
     setItems(old => old.map((item, i) => i === index ? { ...item, ...values } : item));
     setResult(null);
@@ -68,10 +76,17 @@ export function NutritionCompare() {
     <GlassButton label="입력값으로 비교" onPress={compare}/>
     {result ? <>
       <SectionHeading title="같은 기준으로 비교" detail="직접 입력한 영양표 기준 · 소수점 한 자리까지 표시"/>
-      <ComparisonResultGraphic title="100g당 단백질" unit="g" values={[
-        { label: result[0].name, value: result[0].proteinPer100g },
-        { label: result[1].name, value: result[1].proteinPer100g },
-      ]}/>
+      <SegmentedControl items={metrics} value={metric} onChange={value => {
+        const option = metrics.find(item => item.value === value);
+        if (option) setMetric(option.value);
+      }}/>
+      <View aria-live="polite" accessibilityLiveRegion="polite">
+        <ComparisonResultGraphic title={activeMetric.title} unit="g" values={[
+          { label: result[0].name, value: result[0][activeMetric.value] },
+          { label: result[1].name, value: result[1][activeMetric.value] },
+        ]}/>
+      </View>
+      <AppText variant="caption" muted>막대 길이는 선택한 항목 안에서만 비교해요.</AppText>
       {result.map((item, index) => <Card key={index} tone="frosted">
         <AppText variant="title">{item.name}</AppText>
         <AppText>100g당 단백질 {item.proteinPer100g.toFixed(1)}g</AppText>
