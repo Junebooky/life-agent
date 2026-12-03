@@ -1,0 +1,25 @@
+name: Foundation checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/foundation]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Domain tests
+        run: npm test
+      - name: Type check
+        run: npm run typecheck
+      - name: Export web app
+        run: npm run build
