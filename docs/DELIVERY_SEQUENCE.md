@@ -48,7 +48,7 @@ The first 24 logical screens/states in the Master Plan are Core, Studios, Person
 | Core (5) | Home, Agent shell, Playbook, My, Studio Directory | Agent only exposes supported actions, not live AI. |
 | Studios (8) | Color preview, Fit, Nutrition demo, Smart Shopping, reference garments in Fit | Body currently supports explicit measurements in Fit, not visual analysis; Face and Style remain unimplemented. Do not simulate analysis of the user's photo. |
 | Personal Data (6) | Collection, Experience Log, experience entry in Fit, knowledge entry in Playbook, Fit Privacy/Data | Product settings need to expose only real controls. |
-| Experience Flow (5) | Existing scoped empty, waiting and outcome states in verified routes | Onboarding for real first actions and privacy boundaries is next. Photo permission and progress/result states for real photo analysis depend on approved processing and consent. |
+| Experience Flow (5) | Existing scoped empty, waiting and outcome states in verified routes | Optional start guide links to real first actions and privacy boundaries. Photo permission and progress/result states for real photo analysis depend on approved processing and consent. |
 | Intelligence checkpoint | Existing Inbox, Rules, Universe, Decision Studio, Decision History | Remaining intelligence views depend on real data contracts; advance to Milestone 4 after the shared-motion work. |
 
-Keep the next change scoped to a dismissible start guide using existing screens and no new personal data permissions. After that, inventory and implement concrete missing UI states or settings before moving on to the shared-motion audit.
+The optional start guide opens from Home, routes to real Fit, Inbox and Playbook flows, and links to the existing storage controls. It adds no automated popup, tracking, permissions or stored onboarding flag. Next, add only settings and UI states backed by existing behavior, then move to the shared-motion audit.

@@ -74,6 +74,27 @@ with sync_playwright() as p:
             tab.click()
             expect(tab).to_have_attribute('aria-selected', 'true')
 
+        if width in (390, 1366):
+            control('^처음 시작하기').click()
+            expect(page).to_have_url(base + '/start')
+            expect(page.get_by_role('heading', name='처음 시작하기')).to_be_visible()
+            paths = [
+                ('옷 사이즈 비교', '/studios/fit'), ('링크와 메모 담기', '/intelligence/inbox'),
+                ('Fit 저장 설정 보기', '/fit-privacy'),
+            ]
+            for label, route in paths:
+                control('^' + label).click()
+                expect(page).to_have_url(base + route)
+                control('^돌아가기$').click()
+                expect(page).to_have_url(base + '/start')
+            control('^나만의 기준 적기').click()
+            expect(page).to_have_url(base + '/playbook')
+            page.goto(base + '/home')
+            control('^처음 시작하기').click()
+            control('^돌아가기$').click()
+            expect(page).to_have_url(base + '/home')
+            print(f'PASS {width}px: optional start guide routes to real interactions and can be skipped', flush=True)
+
         # Cold entry must not depend on Home being in the router history.
         page.goto(base + '/studios')
         expect(page.get_by_role('heading', name='스튜디오 전체 보기')).to_be_visible()
@@ -96,7 +117,7 @@ with sync_playwright() as p:
         ctx.close()
 
     if args.axe:
-        routes = ('home', 'studios', 'studios/fit', 'studios/color', 'studios/food',
+        routes = ('home', 'start', 'studios', 'studios/fit', 'studios/color', 'studios/food',
                   'studios/shop', 'agent', 'playbook', 'my', 'experience-log', 'collection', 'intelligence/inbox',
                   'intelligence/rules', 'intelligence/universe', 'intelligence/decision',
                   'intelligence/decision-history')

@@ -23,6 +23,7 @@ export default function Home() {
       <Row title="Decision Studio" subtitle="중요한 기준으로 후보 비교" onPress={() => router.push('/intelligence/decision')}/>
       <Row title="My Universe" subtitle="내 기록과 규칙 한눈에 보기" onPress={() => router.push('/intelligence/universe')}/>
       <Row title="Playbook" subtitle="나만의 생활 기준 정리하기" onPress={() => router.push('/playbook')}/>
+      <Row title="처음 시작하기" subtitle="지금 쓸 수 있는 기능과 저장 범위 보기" onPress={() => router.push('/start')}/>
       <Row title="내 정보" subtitle="Fit 기록 저장과 삭제 관리" onPress={() => router.push('/my')}/>
     </Card>
   </Screen>;
