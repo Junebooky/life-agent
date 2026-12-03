@@ -1,5 +1,24 @@
 import { router } from 'expo-router';
-import { AppText, Card, Header, Row, Screen } from '@life/design-system';
+import { AppText, Card, EditorialPanel, Header, Row, Screen, SectionHeading, StatusTag } from '@life/design-system';
+import { useLifeSession } from '../../src/LifeSession';
+
 export default function My() {
-  return <Screen><Header eyebrow="Personal identity" title="All about me." subtitle="모든 개인화는 여기에서 시작해요."/><Card><AppText variant="caption" muted>MY DIGITAL IDENTITY</AppText><AppText variant="heading">Uniquely yours.</AppText><AppText muted>얼굴, 신체, 취향, 경험을 하나로.</AppText></Card><Row title="My Universe" subtitle="나의 데이터와 연결" onPress={()=>router.push('/intelligence/universe')}/><Row title="My Rules" subtitle="AI 판단 기준 관리" onPress={()=>router.push('/intelligence/rules')}/><Row title="Life Inbox" subtitle="저장한 링크와 메모" onPress={()=>router.push('/intelligence/inbox')}/><Row title="Color DNA" subtitle="선호 컬러 체험" onPress={()=>router.push('/studios/color')}/><Row title="Reference garment" subtitle="기준 의류 실측 비교" onPress={()=>router.push('/studios/fit')}/><Row title="Fit 데이터 저장 및 삭제" subtitle="기기 저장 선택 · 개인정보 관리" onPress={()=>router.push('/fit-privacy')}/><Row title="Component Playground" subtitle="공통 UI 검수" onPress={()=>router.push('/playground')}/><Card><AppText variant="title">Private by design.</AppText><AppText muted>Fit 기록은 기기 저장을 직접 허용할 수 있습니다. 다른 기록은 세션 전용이며 서버로 전송하지 않습니다.</AppText></Card></Screen>;
+  const { fit } = useLifeSession();
+  return <Screen>
+    <Header eyebrow="My life" title="내 정보" subtitle="기록과 저장 설정을 직접 관리하세요."/>
+    <EditorialPanel>
+      <StatusTag>{!fit.storageReady ? '저장 상태 확인 중' : fit.storageEnabled ? 'Fit 기기 저장 켜짐' : 'Fit 기기 저장 꺼짐'}</StatusTag>
+      <AppText variant="heading">Fit 데이터</AppText>
+      <AppText muted>Fit 기록은 이 기기에만 저장할 수 있어요. 나머지 기록은 현재 세션에만 남아요.</AppText>
+      <Row title="Fit 데이터 저장 및 삭제" subtitle="저장 허용 또는 기존 기록 삭제" onPress={() => router.push('/fit-privacy')}/>
+    </EditorialPanel>
+    <SectionHeading title="내 기록"/>
+    <Row title="My Universe" subtitle="내 데이터 연결 보기" onPress={() => router.push('/intelligence/universe')}/>
+    <Row title="My Rules" subtitle="판단 기준 관리" onPress={() => router.push('/intelligence/rules')}/>
+    <Row title="Life Inbox" subtitle="저장한 링크와 메모" onPress={() => router.push('/intelligence/inbox')}/>
+    <SectionHeading title="스튜디오와 도구"/>
+    <Row title="Color Studio" subtitle="선호 컬러 비교" onPress={() => router.push('/studios/color')}/>
+    <Row title="기준 의류" subtitle="내 옷 실측 관리" onPress={() => router.push('/studios/fit')}/>
+    <Card><Row title="Component Playground" subtitle="공통 UI 동작 확인" onPress={() => router.push('/playground')}/></Card>
+  </Screen>;
 }

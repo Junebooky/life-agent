@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GlassView, isLiquidGlassAvailable, isGlassEffectAPIAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
@@ -20,13 +22,34 @@ export function AppText({ children, variant = 'body', muted = false, center = fa
   return <Text style={{ color: muted ? t.color.muted : t.color.ink, fontSize: t.type[variant], fontWeight: variant === 'display' ? t.weight.light : t.weight.regular, letterSpacing: variant === 'display' ? -1.5 : variant === 'heading' ? -0.5 : 0, lineHeight: t.type[variant] * 1.35, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
 }
 export function Screen({ children, bottom = 110 }: { children: ReactNode; bottom?: number }) {
-  return <SafeAreaView style={s.screen} edges={['top']}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: bottom }]}>{children}</ScrollView></SafeAreaView>;
+  const { width } = useWindowDimensions();
+  const wide = width >= 720;
+  return <SafeAreaView style={s.screen} edges={['top']}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, wide && s.contentWide, { paddingBottom: bottom }]}>{children}</ScrollView></SafeAreaView>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[s.card, style]}>{children}</View>;
 }
 export function Header({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) {
-  return <View style={s.group}><AppText variant="caption" muted>{eyebrow.toUpperCase()}</AppText><AppText variant="display">{title}</AppText><AppText muted>{subtitle}</AppText></View>;
+  return <View style={s.header}>
+    <Text style={s.eyebrow}>{eyebrow.toUpperCase()}</Text>
+    <Text accessibilityRole="header" style={s.headline}>{title}</Text>
+    <AppText muted>{subtitle}</AppText>
+  </View>;
+}
+export function SectionHeading({ title, detail }: { title: string; detail?: string }) {
+  return <View style={s.sectionHeading}><Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>{detail ? <AppText variant="caption" muted>{detail}</AppText> : null}</View>;
+}
+export function EditorialPanel({ children }: { children: ReactNode }) {
+  return <LinearGradient colors={[t.color.editorialLight, t.color.editorial]} start={{x:0.05,y:0}} end={{x:0.95,y:1}} style={s.editorialPanel}>{children}</LinearGradient>;
+}
+export function StatusTag({ children }: { children: ReactNode }) {
+  return <View style={s.tag}><Text style={s.tagText}>{children}</Text></View>;
+}
+function Chevron({ back = false, muted = false }: { back?: boolean; muted?: boolean }) {
+  return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Svg width={15} height={15} viewBox="0 0 16 16"><Path d={back?'M10 3 5 8l5 5':'m6 3 5 5-5 5'} stroke={muted?t.color.muted:t.color.accentInk} strokeWidth={1.65} fill="none" strokeLinecap="round" strokeLinejoin="round"/></Svg></View>;
+}
+export function BackButton({ onPress }: { onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="돌아가기" onPress={onPress} style={({ pressed }) => [s.back, pressed && { opacity: 0.65 }]}><Chevron back/><AppText variant="caption">돌아가기</AppText></Pressable>;
 }
 const GlassPreferences = createContext({ opaque: false, custom: false });
 export function GlassPreferenceProvider({ children, opaque = false, custom = false }: { children: ReactNode; opaque?: boolean; custom?: boolean }) {
@@ -60,13 +83,13 @@ export function GlassButton(props: GlassButtonProps) {
 function AdaptiveGlassButton({ label, onPress, disabled = false }: GlassButtonProps) {
   const motion = usePressMotion(t.motion.press);
   const [pressed, setPressed] = useState(false);
-  return <Animated.View style={motion.style}><GlassSurface interactive pressed={pressed && !disabled}><Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPressIn={()=>{setPressed(true);motion.onPressIn();}} onPressOut={()=>{setPressed(false);motion.onPressOut();}} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><AppText>↗</AppText></Pressable></GlassSurface></Animated.View>;
+  return <Animated.View style={motion.style}><GlassSurface interactive pressed={pressed && !disabled}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPressIn={()=>{setPressed(true);motion.onPressIn();}} onPressOut={()=>{setPressed(false);motion.onPressOut();}} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><Chevron/></Pressable></GlassSurface></Animated.View>;
 }
 export function Field(props: TextInputProps) {
   return <TextInput placeholderTextColor={t.color.muted} {...props} style={[s.field, props.style]} />;
 }
 export function Row({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={s.row}><View style={s.flex}><AppText>{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></View><AppText muted>›</AppText></Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={s.row}><View style={s.flex}><AppText>{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></View><Chevron muted/></Pressable>;
 }
 export function InsightCard({ title, body }: { title: string; body: string }) {
   return <Card><AppText variant="caption" muted>PERSONAL INSIGHT</AppText><AppText variant="title">{title}</AppText><AppText muted>{body}</AppText></Card>;
@@ -80,22 +103,32 @@ export function SegmentedControl({ items, value, onChange }: { items: readonly {
 export type { ArtKind } from './StudioArt';
 import type { ArtKind } from './StudioArt';
 export function StudioCard({ kind, title, subtitle, onPress }: { kind: ArtKind; title: string; subtitle: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={s.tile}><StudioArt kind={kind}/><AppText variant="body">{title}</AppText><AppText variant="caption" muted>{subtitle}</AppText></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={title + ', ' + subtitle} onPress={onPress} style={({ pressed }) => [s.tile, pressed && {opacity:0.72}]}><View style={s.tileArt}><StudioArt kind={kind}/></View><View style={s.tileTitle}><Text style={s.tileLabel}>{title}</Text><Chevron/></View><AppText variant="caption" muted>{subtitle}</AppText></Pressable>;
 }
 export function GlassTabBar({ items, selected, onChange }: { items: readonly { key: string; label: string; symbol: string }[]; selected: string; onChange: (key: string) => void }) {
   const [width, setWidth] = useState(0);
   const cell = Math.max(0, width - 2 * t.space.xs) / Math.max(1, items.length);
   const active = Math.max(0, items.findIndex(item => item.key === selected));
   const indicator = useSlideIndicator(active * cell, t.motion.transition);
-  return <GlassSurface floating><View style={s.tabRow} onLayout={e=>setWidth(e.nativeEvent.layout.width)}>
+  return <GlassSurface floating><View accessibilityRole="tablist" style={s.tabRow} onLayout={e=>setWidth(e.nativeEvent.layout.width)}>
     {cell > 0 && <Animated.View pointerEvents="none" style={[s.tabIndicator, { width: cell }, indicator]}><GlassMaterial opaque floating={false}/></Animated.View>}
-    {items.map(item => <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: selected === item.key }} onPress={() => onChange(item.key)} style={s.tab}><TabGlyph name={item.key} selected={selected === item.key}/><AppText variant="caption" center muted={selected !== item.key}>{item.label}</AppText></Pressable>)}
+    {items.map(item => <Pressable key={item.key} accessibilityRole="tab" aria-selected={selected === item.key} accessibilityState={{ selected: selected === item.key }} onPress={() => onChange(item.key)} style={s.tab}><TabGlyph name={item.key} selected={selected === item.key}/><AppText variant="caption" center muted={selected !== item.key}>{item.label}</AppText></Pressable>)}
   </View></GlassSurface>;
 }
 export function ComparisonStage({ children }: { children: ReactNode }) { return <Card style={{ alignItems: 'center' }}>{children}</Card>; }
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.color.canvas },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: t.space.lg, gap: t.space.lg },
+  content: { width: '100%', maxWidth: 550, alignSelf: 'center', padding: t.space.lg, gap: t.space.lg },
+  contentWide: { maxWidth: 728, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, gap: t.space.xl },
+  header: { gap: t.space.xs, paddingTop: t.space.xs, paddingBottom: t.space.sm },
+  eyebrow: { color: t.color.accentInk, fontSize: 11, fontWeight: t.weight.medium, letterSpacing: 1.55 },
+  headline: { color: t.color.ink, fontSize: t.type.display, fontWeight: t.weight.light, letterSpacing: -1.35, lineHeight: 47 },
+  sectionHeading: { gap: t.space.xs, paddingTop: t.space.xs },
+  sectionTitle: { color: t.color.ink, fontSize: 22, fontWeight: t.weight.medium, lineHeight: 28, letterSpacing: -0.55 },
+  editorialPanel: { borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md, overflow:'hidden' },
+  tag: { alignSelf:'flex-start', backgroundColor:t.color.selected, borderRadius:t.radius.pill, paddingHorizontal:t.space.md, paddingVertical:t.space.sm },
+  tagText: { color:t.color.accentInk, fontSize:t.type.caption, fontWeight:t.weight.medium },
+  back: { alignSelf:'flex-start', flexDirection:'row', alignItems:'center', minHeight:44, paddingHorizontal:t.space.md, gap:t.space.xs, backgroundColor:t.color.paper, borderRadius:t.radius.pill },
   group: { gap: t.space.sm }, flex: { flex: 1, gap: t.space.xs },
   card: { backgroundColor: t.color.paper, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm, ...t.shadow },
   glassShell: { borderRadius: t.radius.pill, ...t.glass.shadow },
@@ -104,8 +137,11 @@ const s = StyleSheet.create({
   field: { backgroundColor: t.color.canvas, borderRadius: t.radius.md, padding: t.space.lg, minHeight: 48, fontSize: t.type.body, color: t.color.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, padding: t.space.lg, minHeight: 66, backgroundColor: t.color.paper, borderRadius: t.radius.md, ...t.shadow },
   orbStage: { minHeight: 154, justifyContent: 'center', alignItems: 'center' },
-  tile: { flex: 1, backgroundColor: t.color.paper, borderRadius: t.radius.lg, minHeight: 155, padding: t.space.md, gap: t.space.xs, ...t.shadow },
-  segment: { flexDirection: 'row', backgroundColor: t.color.silver, padding: t.space.xs, borderRadius: t.radius.pill, gap: t.space.xs },
+  tile: { flex: 1, backgroundColor: t.color.paper, borderRadius: t.radius.lg, minHeight: 155, minWidth: 0, padding: t.space.sm, gap: t.space.xs, ...t.shadow },
+  tileArt: { backgroundColor:t.color.canvas, borderRadius:t.radius.md, paddingHorizontal:t.space.xs },
+  tileTitle: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:t.space.xs, paddingTop:t.space.xs },
+  tileLabel: { flexShrink:1, color:t.color.ink, fontSize:15, fontWeight:t.weight.medium },
+  segment: { flexDirection: 'row', backgroundColor: t.color.silver, padding: t.space.xs, borderRadius: t.radius.pill, gap: 2 },
   segmentItem: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: t.radius.pill },
   segmentSelected: { backgroundColor: t.color.paper, ...t.shadow },
   tabRow: { flexDirection: 'row', padding: t.space.xs },
