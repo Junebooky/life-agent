@@ -81,6 +81,13 @@ with sync_playwright() as p:
   print('PASS 착용 경험 저장 → 기준 의류로 명시적 등록',flush=True)
   # The original Inbox route is still beneath Fit in the router stack.
   btn('돌아가기').click()
+  expect(txt('같은 링크로 등록한 상품')).to_be_visible()
+  btn('합성 셔츠 비교 열기').click()
+  assert url not in q.url and 'captureId=' not in q.url,q.url
+  expect(q.get_by_label('상품 링크',exact=True)).to_have_count(0)
+  expect(txt(re.compile('기준: 합성 셔츠 M.*상품: 합성 셔츠'))).to_be_visible()
+  btn('돌아가기').click()
+  print('PASS 같은 Inbox 링크에서 저장한 비교를 열 때는 재입력이 필요 없음',flush=True)
   second='https://example.com/synthetic-second-shirt'
   q.get_by_label('링크',exact=True).fill(second)
   btn('Inbox에 담기').click()
