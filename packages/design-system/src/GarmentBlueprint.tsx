@@ -1,14 +1,15 @@
 import { useEffect, useId, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import { Platform, StyleSheet, View } from 'react-native';
+import Svg, { Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSystemReducedMotion } from '@life/motion';
+import { useCinematicValue, useSystemReducedMotion } from '@life/motion';
 import type { FitBounds, FitCategory, FitGeometry, FitGuide } from '@life/domain';
-import { AppText, SegmentedControl } from './index';
+import { AppText, CinematicPressable, SegmentedControl } from './index';
 import { tokens as t } from './tokens';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedLabel = Animated.createAnimatedComponent(SvgText);
+const AnimatedGuide = Animated.createAnimatedComponent(G);
 
 function contour(p: number[], top: boolean) {
   'worklet';
@@ -74,7 +75,9 @@ function guideShape([x1, y1, x2, y2]: number[], tick: number) {
   return `M ${x1} ${y1} L ${x2} ${y2} M ${x1-dx} ${y1-dy} L ${x1+dx} ${y1+dy} M ${x2-dx} ${y2-dy} L ${x2+dx} ${y2+dy}`;
 }
 
-function MeasurementGuide({ guide, index, scale }: { guide: FitGuide; index: number; scale: number }) {
+function MeasurementGuide({ guide, index, scale, emphasis }: {
+  guide: FitGuide; index: number; scale: number; emphasis: 'normal' | 'focused' | 'muted';
+}) {
   const { x1, y1, x2, y2 } = guide;
   const coords = useSharedValue([x1, y1, x2, y2]);
   const reduced = useSystemReducedMotion();
@@ -90,16 +93,19 @@ function MeasurementGuide({ guide, index, scale }: { guide: FitGuide; index: num
     x: (coords.value[0] + coords.value[2]) / 2 - (Math.abs(coords.value[2] - coords.value[0]) < .01 ? 4 * scale : 0),
     y: (coords.value[1] + coords.value[3]) / 2 - 3 * scale,
   }));
-  return <>
+  const opacity = useCinematicValue(emphasis === 'muted' ? .16 : 1, t.motion.press);
+  const appearance = useAnimatedProps(() => ({ opacity: opacity.value }));
+  return <AnimatedGuide animatedProps={appearance} opacity={emphasis === 'muted' ? .16 : 1}
+    testID={`fit-guide-${index}-${emphasis}`}>
     <AnimatedPath testID={`fit-measure-guide-${index}`} d={guideShape([x1, y1, x2, y2], scale * 2.9)} animatedProps={line}
-      fill="none" stroke={t.fit.guide} strokeWidth={scale * .85} strokeLinecap="round"/>
+      fill="none" stroke={t.fit.guide} strokeWidth={scale * (emphasis === 'focused' ? 1.45 : .85)} strokeLinecap="round"/>
     <AnimatedLabel x={(x1+x2)/2} y={(y1+y2)/2 - 3*scale} animatedProps={label} fill={t.fit.guide}
-      fontWeight="500" fontSize={scale * 11} textAnchor="middle">{String(index + 1)}</AnimatedLabel>
-  </>;
+      fontWeight={emphasis === 'focused' ? '600' : '500'} fontSize={scale * 11} textAnchor="middle">{String(index + 1)}</AnimatedLabel>
+  </AnimatedGuide>;
 }
 
-function Plot({ reference, candidate, bounds, top, showGuides, overlay = false }: {
-  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; top: boolean; showGuides: boolean; overlay?: boolean;
+function Plot({ reference, candidate, bounds, top, showGuides, focus = null, overlay = false }: {
+  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; top: boolean; showGuides: boolean; focus?: string | null; overlay?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const scale = bounds.width / 300;
@@ -122,7 +128,8 @@ function Plot({ reference, candidate, bounds, top, showGuides, overlay = false }
       {candidate && <Outfit geometry={candidate} top={top} color={t.fit.candidate} fill={`url(#${id}candidate)`} ghost={false} stroke={scale * 1.45}/>}
       {reference && <Outfit geometry={reference} top={top} color={t.fit.reference} fill={`url(#${id}reference)`} ghost={overlay} stroke={scale * 1.3}/>}
       {showGuides && (candidate ?? reference)?.guides.map((guide, i) =>
-        <MeasurementGuide guide={guide} index={i} scale={scale} key={guide.label}/>)}
+        <MeasurementGuide guide={guide} index={i} scale={scale} key={guide.label}
+          emphasis={focus === null ? 'normal' : focus === guide.label ? 'focused' : 'muted'}/>)}
     </Svg>
   </View>;
 }
@@ -137,14 +144,15 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
 }) {
   const [mode, setMode] = useState('overlay');
   const [guides, setGuides] = useState('on');
+  const [focus, setFocus] = useState<string | null>(null);
   const top = category !== 'pants';
   return <View style={s.group}>
     <SegmentedControl items={[{label:'겹쳐 보기',value:'overlay'},{label:'나란히 보기',value:'side'}]} value={mode} onChange={setMode}/>
     <View style={s.stage} testID={mode === 'overlay' ? 'fit-visual-overlay' : 'fit-visual-side'}>
-      {mode === 'overlay' ? <Plot reference={reference} candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} overlay/> :
+      {mode === 'overlay' ? <Plot reference={reference} candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} focus={focus} overlay/> :
         <View style={s.columns}>
-          <View style={s.half}><Plot reference={reference} bounds={bounds} top={top} showGuides={false}/><AppText variant="caption" center>기준 의류</AppText></View>
-          <View style={s.half}><Plot candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'}/><AppText variant="caption" center>후보 {size}</AppText></View>
+          <View style={s.half}><Plot reference={reference} bounds={bounds} top={top} showGuides={guides==='on' && focus !== null} focus={focus}/><AppText variant="caption" center>기준 의류</AppText></View>
+          <View style={s.half}><Plot candidate={candidate} bounds={bounds} top={top} showGuides={guides==='on'} focus={focus}/><AppText variant="caption" center>후보 {size}</AppText></View>
         </View>}
     </View>
     <View style={s.columns}>
@@ -152,12 +160,29 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
       <View style={s.legend}><View style={[s.swatch,{backgroundColor:t.fit.candidate}]}/><AppText variant="caption" muted>후보 {size}</AppText></View>
     </View>
     <SegmentedControl items={[{label:'측정선 표시',value:'on'},{label:'형태만 보기',value:'off'}]} value={guides} onChange={setGuides}/>
-    {guides === 'on' && <View style={s.legendGrid}>{labels.map((label, i) =>
-      <View key={label} style={s.legendItem} testID={`fit-measure-value-${i}`}>
-        <AppText variant="caption" muted>{i < candidate.guides.length ? (i + 1) + '. ' : ''}{label}</AppText>
-        <AppText variant="title">{signed(values[i] - referenceValues[i])} cm</AppText>
-        <AppText variant="caption" muted>{referenceValues[i]} → {values[i]} cm</AppText>
-      </View>)}</View>}
+    {guides === 'on' && <>
+      <View aria-live="polite" accessibilityLiveRegion="polite">
+        <AppText variant="caption" muted>{focus ? '강조: ' + focus + ' · 다시 누르면 전체 표시' : '항목을 누르면 도식의 해당 측정선이 강조돼요.'}</AppText>
+      </View>
+      <View style={s.legendGrid}>{labels.map((label, i) => {
+        const onDiagram = candidate.guides.some(guide => guide.label === label);
+        const selected = focus === label;
+        const difference = signed(values[i] - referenceValues[i]);
+        const content = <>
+          <AppText variant="caption" muted>{onDiagram ? (i + 1) + '. ' : ''}{label}</AppText>
+          <AppText variant="title">{difference} cm</AppText>
+          <AppText variant="caption" muted>{referenceValues[i]} → {values[i]} cm</AppText>
+        </>;
+        return <View key={label} style={s.legendTarget} testID={`fit-measure-value-${i}`}>
+          {onDiagram ? <CinematicPressable selected={selected}
+            accessibilityLabel={Platform.OS === 'web' ? undefined : label + ' 측정선, 차이 ' + difference + ' cm'}
+            onPress={() => setFocus(previous => previous === label ? null : label)}
+            surfaceStyle={[s.legendItem, selected && s.legendSelected]} emphasis="compact">
+            {content}
+          </CinematicPressable> : <View style={s.legendItem}>{content}<AppText variant="caption" muted>수치만 표시</AppText></View>}
+        </View>;
+      })}</View>
+    </>}
     <AppText variant="caption" muted>{top ? '같은 축척의 평면 도식이에요. 봉제선·목선·소매 각도는 설명용이에요.' : '같은 축척의 평면 도식이에요. 봉제선·주머니 모양은 설명용이에요.'} 실제 착용 모습은 아니에요.</AppText>
   </View>;
 }
@@ -170,5 +195,7 @@ const s = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
   swatch: { width: t.space.sm, height: t.space.sm, borderRadius: t.radius.pill },
   legendGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
-  legendItem: { flexBasis: '45%', flexGrow: 1, gap: t.space.xs, padding: t.space.md, backgroundColor: t.color.canvas, borderRadius: t.radius.md },
+  legendTarget: { flexBasis: '45%', flexGrow: 1, minWidth: 0 },
+  legendSelected: { backgroundColor: t.color.selected },
+  legendItem: { gap: t.space.xs, padding: t.space.md, backgroundColor: t.color.canvas, borderRadius: t.radius.md },
 });

@@ -53,6 +53,11 @@ with sync_playwright() as pw:
         expect(page.get_by_text(re.compile('봉제선·주머니 모양은 설명용'))).to_be_visible()
         expect(plot.locator('[data-testid^="fit-measure-guide-"]')).to_have_count(5)
         assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+        focus = page.get_by_test_id('fit-measure-value-2').get_by_role('button')
+        focus.click()
+        expect(focus).to_have_attribute('aria-pressed', 'true')
+        expect(plot.get_by_test_id('fit-guide-2-focused')).to_have_count(1)
+        expect(plot.get_by_test_id('fit-guide-3-muted')).to_have_count(1)
         if args.screenshot and width == 430:
             button('^겹쳐 보기$').evaluate("el => el.scrollIntoView({block:'start'})")
             page.screenshot(path=args.screenshot)
