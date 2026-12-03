@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlassPreferenceProvider, tokens } from '@life/design-system';
+import { MotionPreferenceProvider } from '@life/motion';
 import { LifeSessionProvider, useLifeSession } from '../src/LifeSession';
 function AppStack() {
   const { opaqueGlass } = useLifeSession();
@@ -14,5 +15,5 @@ function AppStack() {
 }
 
 export default function RootLayout() {
-  return <SafeAreaProvider><LifeSessionProvider><AppStack/></LifeSessionProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><MotionPreferenceProvider><LifeSessionProvider><AppStack/></LifeSessionProvider></MotionPreferenceProvider></SafeAreaProvider>;
 }

@@ -13,3 +13,6 @@ No production release. Roll back to 2614b362376206dcbbc7f1ebe28194a782ea0d7e if 
 References: https://docs.expo.dev/versions/v56.0.0/sdk/blur-view/ ; https://docs.expo.dev/versions/v56.0.0/sdk/ui/universal/bottomsheet/ ; https://docs.expo.dev/versions/v56.0.0/sdk/ui/drop-in-replacements/picker/
 
 Follow-up: adaptive controls have animated specular press highlights (disabled with reduced motion/transparency) and consistent vector navigation icons. Native iOS controls continue to own their own interactions.
+
+## Master Plan 3: live reduced-motion preference
+The shared provider subscribes to one web media query or one native accessibility event. The app's orb, press feedback, tab indicator, optical highlight, number/bar and Fit diagram components read that live preference. They snap to the relevant resting or data state instead of continuing animation when reduction is enabled. Native iOS system controls stay system-owned. In Chromium, a regression test switches the preference while Home is mounted, checks the actual orb transform, and repeats with each startup preference. Native event delivery and real-device performance still require separate QA.

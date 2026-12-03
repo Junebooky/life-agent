@@ -1,15 +1,16 @@
 import React,{useEffect,useState} from 'react';
 import {View,StyleSheet} from 'react-native';
 import Svg,{Path,Line,Text as SvgText,Defs,LinearGradient,Stop} from 'react-native-svg';
-import Animated,{useAnimatedProps,useReducedMotion,useSharedValue,withTiming,Easing} from 'react-native-reanimated';
+import Animated,{useAnimatedProps,ReduceMotion,useSharedValue,withTiming,Easing} from 'react-native-reanimated';
+import { useSystemReducedMotion } from '@life/motion';
 import {tokens as t} from './tokens';
 import type {FitGeometry,FitBounds} from '@life/domain';
 import {AppText,SegmentedControl} from './index';
 const AnimatedPath=Animated.createAnimatedComponent(Path);
 function path(points:readonly number[]){'worklet';let d='';for(let i=0;i<points.length;i+=2)d+=(i===0?'M':'L')+points[i]+' '+points[i+1]+' ';return d+'Z';}
 function Outline({geometry,color,animated=false,fill,strokeWidth,dashed=false}:{geometry:FitGeometry;color:string;animated?:boolean;fill:string;strokeWidth:number;dashed?:boolean}){
- const points=useSharedValue(geometry.points),reduced=useReducedMotion();
- useEffect(()=>{points.value=animated&&!reduced?withTiming(geometry.points,{duration:t.motion.transition,easing:Easing.out(Easing.cubic)}):geometry.points;},[geometry.points,animated,reduced,points]);
+ const points=useSharedValue(geometry.points),reduced=useSystemReducedMotion();
+ useEffect(()=>{points.value=animated&&!reduced?withTiming(geometry.points,{duration:t.motion.transition,easing:Easing.out(Easing.cubic),reduceMotion:ReduceMotion.Never}):geometry.points;},[geometry.points,animated,reduced,points]);
  const props=useAnimatedProps(()=>({d:path(points.value)}));
  return <AnimatedPath animatedProps={props} d={path(geometry.points)} stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" strokeDasharray={dashed?[strokeWidth*3,strokeWidth*2]:undefined} fill={fill} fillOpacity={dashed?.07:.28}/>;
 }

@@ -52,3 +52,5 @@ The first 24 logical screens/states in the Master Plan are Core, Studios, Person
 | Intelligence checkpoint | Existing Inbox, Rules, Universe, Decision Studio, Decision History | Remaining intelligence views depend on real data contracts; advance to Milestone 4 after the shared-motion work. |
 
 The optional start guide opens from Home, routes to real Fit, Inbox and Playbook flows, and links to the existing storage controls. It adds no automated popup, tracking, permissions or stored onboarding flag. Settings uses the shared provider for a session-only opaque option and leaves OS preferences intact. Next, audit Milestone 3 shared motion against live reduced-motion changes and record native-only gates separately.
+
+Milestone 3's first shared-motion change replaces the startup-only Reanimated preference snapshot with one live subscription. The browser regression verifies a running Home orb stops and can restart without reload. Existing visual tokens and system controls are unchanged; device performance and new motion engines remain separate.

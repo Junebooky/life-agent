@@ -2,16 +2,17 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView, BlurTargetView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated,{useAnimatedStyle,useSharedValue,useReducedMotion,withTiming,Easing} from 'react-native-reanimated';
+import Animated,{useAnimatedStyle,useSharedValue,ReduceMotion,withTiming,Easing} from 'react-native-reanimated';
+import { useSystemReducedMotion } from '@life/motion';
 import { tokens as t } from './tokens';
 
 // No interactive children in Android's blur target: avoid capturing controls or gestures.
 export function GlassMaterial({ children, opaque = false, floating = false, pressed = false }: { children?: ReactNode; opaque?: boolean; floating?: boolean; pressed?: boolean }) {
   const target = useRef<View | null>(null);
   const [width,setWidth]=useState(0);
-  const reduced=useReducedMotion(),shine=useSharedValue(0);
+  const reduced=useSystemReducedMotion(),shine=useSharedValue(0);
   useEffect(()=>{
-    shine.value=reduced||opaque?0:withTiming(pressed?1:0,{duration:pressed?220:420,easing:Easing.out(Easing.cubic)});
+    shine.value=reduced||opaque?0:withTiming(pressed?1:0,{duration:pressed?220:420,easing:Easing.out(Easing.cubic),reduceMotion:ReduceMotion.Never});
   },[pressed,opaque,reduced,shine]);
   const glint=useAnimatedStyle(()=>({opacity:shine.value,transform:[{translateX:(shine.value-.5)*width*.45},{rotate:'22deg'}]}));
   const androidBlur = !opaque && floating && Platform.OS === 'android' && Number(Platform.Version) >= 31;
