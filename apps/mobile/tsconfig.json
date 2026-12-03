@@ -8,6 +8,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".expo/types/**/*.ts",
-    "expo-env.d.ts"
+    "expo-env.d.ts",
+    "../../packages/design-system/src/**/*.tsx",
+    "../../packages/design-system/src/**/*.ts"
   ]
 }

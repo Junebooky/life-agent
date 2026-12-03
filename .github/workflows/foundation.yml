@@ -23,3 +23,5 @@ jobs:
         run: npm run typecheck
       - name: Export web app
         run: npm run build
+      - name: Export native JavaScript bundles (not native compilation)
+        run: npm run build:native-js -w @life/mobile

@@ -16,3 +16,9 @@
 - Before editing, propose a concrete strategy: goal, current evidence, scope, affected components, tradeoffs, acceptance tests, rollout and rollback. Then proceed within the user's authorized scope; do not require repetitive approval unless a material new decision needs it.
 - After implementation, report the exact commit, test and deployment results, unverified items, deviations and next strategy. Never present a successful build as visual or native QA.
 - Use a preview deployment for design review; preserve main until the release gates and user-facing review are satisfied.
+
+## Native-first controls
+- iOS 26+: prefer system SwiftUI glass buttons and system Native Tabs. Keep shared component props and route IDs stable. Do not layer manual press animations or duplicate glass effects on native controls.
+- Older iOS: keep system navigation; use accessible adaptive buttons when glass is unavailable. Android/web retain shared adaptive glass components.
+- Native imports belong in platform-specific files. Typecheck these explicitly and export native JS bundles in CI. Native export does not prove Xcode compilation or actual Liquid Glass rendering.
+- Keep custom motion and rendering focused on Life's orb, comparisons, charts and studio content. Do not force blue or graphite CTA tint.

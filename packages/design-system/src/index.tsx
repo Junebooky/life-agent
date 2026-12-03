@@ -8,6 +8,7 @@ import Animated from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Stop, Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { useAmbientMotion, usePressMotion } from '@life/motion';
 import { tokens as t } from './tokens';
+import { NativeGlassButton, type GlassButtonProps } from './NativeGlassButton';
 export { tokens } from './tokens';
 type Variant = 'display' | 'heading' | 'title' | 'body' | 'caption';
 export function AppText({ children, variant = 'body', muted = false, center = false }: { children: ReactNode; variant?: Variant; muted?: boolean; center?: boolean }) {
@@ -23,7 +24,7 @@ export function Header({ eyebrow, title, subtitle }: { eyebrow: string; title: s
   return <View style={s.group}><AppText variant="caption" muted>{eyebrow.toUpperCase()}</AppText><AppText variant="display">{title}</AppText><AppText muted>{subtitle}</AppText></View>;
 }
 function useOpaqueGlass() {
-  const [opaque, setOpaque] = useState(false);
+  const [opaque, setOpaque] = useState(Platform.OS === 'ios');
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     let alive = true;
@@ -38,7 +39,11 @@ export function GlassSurface({ children, style, interactive = false }: { childre
   const native = Platform.OS === 'ios' && !opaque && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
   return <View style={[s.glassShell, style]}>{native ? <GlassView glassEffectStyle="regular" colorScheme="light" isInteractive={interactive} style={s.glassFill}>{children}</GlassView> : <LinearGradient colors={opaque ? [t.color.paper, t.color.paper] : ['#FFFFFF', '#F0EFF5', '#FFFFFFD9']} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={s.glassFill}>{children}</LinearGradient>}</View>;
 }
-export function GlassButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function GlassButton(props: GlassButtonProps) {
+  const opaque = useOpaqueGlass();
+  return <NativeGlassButton {...props} opaque={opaque} fallback={<AdaptiveGlassButton {...props}/>}/>;
+}
+function AdaptiveGlassButton({ label, onPress, disabled = false }: GlassButtonProps) {
   const motion = usePressMotion(t.motion.press);
   return <Animated.View style={motion.style}><GlassSurface interactive><Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPressIn={motion.onPressIn} onPressOut={motion.onPressOut} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><AppText>↗</AppText></Pressable></GlassSurface></Animated.View>;
 }

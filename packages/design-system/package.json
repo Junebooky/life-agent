@@ -12,6 +12,7 @@
     "expo-haptics": "*",
     "react-native-svg": "*",
     "react-native-safe-area-context": "*",
-    "@life/motion": "*"
+    "@life/motion": "*",
+    "@expo/ui": "*"
   }
 }
