@@ -101,6 +101,8 @@ with sync_playwright() as pw:
         for field in ('어깨', '가슴 단면', '총장', '소매 길이'):
             expect(page.get_by_label(field, exact=True)).to_have_value('')
         button('기록 취소').click()
+        expect(page.get_by_label('착용 경험 메모', exact=True)).to_have_count(0)
+        expect(button('구매 후 착용 경험 기록 · XL')).to_be_visible()
         expect(page.get_by_text('아직 착용 기록이 없어요.', exact=True)).to_be_visible()
         button('분석').click()
         record.click()
