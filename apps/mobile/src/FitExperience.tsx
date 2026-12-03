@@ -1,5 +1,5 @@
-import React,{useState} from 'react';
-import {Linking,Pressable,StyleSheet,View} from 'react-native';
+import React,{useId,useRef,useState} from 'react';
+import {Linking,Platform,Pressable,StyleSheet,View,type TextInput} from 'react-native';
 import {router} from 'expo-router';
 import {AppText,BackButton,Card,CinematicPressable,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,Row,StatusTag,LivingNumber,FitDeltaBar,GarmentBlueprint,tokens as t} from '@life/design-system';
 import {fitCategories,fitRanking,normalizeFitValues,importFitTable,garmentGeometry,fitGeometryBounds,type FitCategory,type FitRank,type FitCandidate} from '@life/domain';
@@ -20,6 +20,7 @@ function MeasurementFields({labels,values,onChange}:{labels:readonly string[];va
 function UnitSelector({unit,onChange}:{unit:'cm'|'in';onChange:(v:'cm'|'in')=>void}){
  return <SegmentedControl items={[{label:'cm',value:'cm'},{label:'inch',value:'in'}]} value={unit} onChange={v=>onChange(v as 'cm'|'in')}/>;
 }
+type ProductField = 'name' | 'url' | 'table';
 function ProductEditor({ category, onDone, sourceUrl }: { category: FitCategory; onDone: () => void; sourceUrl?: string }) {
  const { fit } = useLifeSession();
  const existing = fit.products[category];
@@ -29,30 +30,55 @@ function ProductEditor({ category, onDone, sourceUrl }: { category: FitCategory;
  const [url, setUrl] = useState(sourceUrl ?? product?.url ?? '');
  const [table, setTable] = useState(product?.rows.map(row => [row.label, ...row.measurements].join(',')).join('\n') ?? '');
  const [unit, setUnit] = useState<'cm'|'in'>('cm');
- const [error, setError] = useState('');
- const [hint, setHint] = useState('');
+ const [failure, setFailure] = useState<{ field: ProductField; message: string; hint?: string } | null>(null);
+ const errorId = useId().replace(/[^a-zA-Z0-9_-]/g, '') + '-fit-error';
+ const nameInput = useRef<TextInput>(null);
+ const urlInput = useRef<TextInput>(null);
+ const tableInput = useRef<TextInput>(null);
  const [checked, setChecked] = useState(false);
  const [preview, setPreview] = useState<FitCandidate[] | null>(null);
- function clearError() { setError(''); setHint(''); }
- function resetReview() { setPreview(null); setChecked(false); clearError(); }
+ function clearError(field: ProductField) {
+  setFailure(previous => previous?.field === field ? null : previous);
+ }
+ function fieldError(field: ProductField) {
+  const error = failure?.field === field ? failure : null;
+  const web = Platform.OS === 'web' && error ? { 'aria-describedby': errorId + '-' + field } : {};
+  return { invalid: !!error, ...web, accessibilityHint: Platform.OS !== 'web' && error
+   ? [error.message, error.hint].filter(Boolean).join(' ') : undefined };
+ }
+ function feedback(field: ProductField) {
+  return <View nativeID={errorId + '-' + field} aria-live="polite" accessibilityLiveRegion="polite">
+   {failure?.field === field ? <>
+    <AppText>{failure.message}</AppText>
+    {failure.hint ? <AppText variant="caption" muted>{failure.hint}</AppText> : null}
+   </> : null}
+  </View>;
+ }
+ function fail(field: ProductField, message: string, hint?: string) {
+  setFailure({ field, message, hint });
+  const target = { name: nameInput, url: urlInput, table: tableInput }[field];
+  requestAnimationFrame(() => target.current?.focus());
+ }
+ function resetReview() {
+  setPreview(null);
+  setChecked(false);
+  clearError('table');
+ }
  function review() {
   resetReview();
   try {
    setPreview(importFitTable(category, table, unit));
   } catch (cause) {
-   setError('측정 열 이름, 단면 여부, 행 개수와 숫자를 확인하세요.');
-   if (cause instanceof RangeError && cause.message.includes('가슴 단면')) {
-    setHint('가슴 열이 둘레인지 단면인지 판매처에서 확인한 다음, 단면이라면 열 이름을 “가슴 단면”으로 바꿔주세요.');
-   } else {
-    setHint('표의 열이 빠지지 않았는지 확인해 주세요. 같은 사이즈를 두 번 입력할 수 없어요.');
-   }
+   const hint = cause instanceof RangeError && cause.message.includes('가슴 단면')
+    ? '가슴 열이 둘레인지 단면인지 판매처에서 확인한 다음, 단면이라면 열 이름을 “가슴 단면”으로 바꿔주세요.'
+    : '표의 열이 빠지지 않았는지 확인해 주세요. 같은 사이즈를 두 번 입력할 수 없어요.';
+   fail('table', '측정 열 이름, 단면 여부, 행 개수와 숫자를 확인하세요.', hint);
   }
  }
  function save() {
-  clearError();
-  if (!name.trim()) return setError('상품 이름을 입력해 주세요.');
-  if (!validURL(url)) return setError('상품 링크는 http:// 또는 https://로 시작해야 해요.');
-  if (!preview || !checked) return setError('미리보기에서 실측 기준을 확인해 주세요.');
+  if (!name.trim()) return fail('name', '상품 이름을 입력해 주세요.');
+  if (!validURL(url)) return fail('url', '상품 링크는 http:// 또는 https://로 시작해야 해요.');
+  if (!preview || !checked) return fail('table', '미리보기에서 실측 기준을 확인해 주세요.');
   fit.saveProduct(category, { name: name.trim(), url: url.trim(), rows: preview, source: 'user' });
   onDone();
  }
@@ -63,20 +89,25 @@ function ProductEditor({ category, onDone, sourceUrl }: { category: FitCategory;
    : '쇼핑몰의 실측을 직접 입력해요. 링크를 자동으로 읽지 않아요.'}</AppText>
   <View style={styles.fieldLabel}>
    <AppText variant="caption" muted>상품 이름</AppText>
-   <Field accessibilityLabel="상품 이름" value={name} onChangeText={value => { setName(value); clearError(); }} maxLength={80}/>
+   <Field ref={nameInput} {...fieldError('name')} accessibilityLabel="상품 이름" value={name}
+    onChangeText={value => { setName(value); clearError('name'); }} maxLength={80}/>
+   {feedback('name')}
   </View>
   <View style={styles.fieldLabel}>
    <AppText variant="caption" muted>상품 링크 (선택)</AppText>
-   <Field accessibilityLabel="상품 링크" placeholder="https://…" value={url} onChangeText={value => { setUrl(value); clearError(); }} autoCapitalize="none" maxLength={1000}/>
+   <Field ref={urlInput} {...fieldError('url')} accessibilityLabel="상품 링크" placeholder="https://…" value={url}
+    onChangeText={value => { setUrl(value); clearError('url'); }} autoCapitalize="none" maxLength={1000}/>
+   {feedback('url')}
   </View>
   <View style={styles.fieldLabel}>
    <AppText variant="title">사이즈표 붙여넣기</AppText>
    <AppText variant="caption" muted>판매처의 측정 단위</AppText>
    <UnitSelector unit={unit} onChange={value => { if (value !== unit) { setUnit(value); resetReview(); } }}/>
    <AppText variant="caption" muted>쉼표 또는 탭으로 나눈 표를 붙여넣으세요. 제목 줄이 없다면 사이즈 → {labels.join(' → ')} 순서예요.</AppText>
-   <Field accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={value => { setTable(value); resetReview(); }}
+   <Field ref={tableInput} {...fieldError('table')} accessibilityLabel="사이즈표 행" multiline value={table} onChangeText={value => { setTable(value); resetReview(); }}
     placeholder={'사이즈,' + labels.join(',') + '\nM,' + labels.map(() => '실측').join(',')} maxLength={5000}
     style={{ minHeight: 138, textAlignVertical: 'top' }}/>
+   {feedback('table')}
   </View>
   <AppText variant="caption" muted>‘단면’은 옷을 평평하게 펴서 잰 폭이에요. 목둘레만 의류 둘레로 입력해요.</AppText>
   <GlassButton label="사이즈표 확인" onPress={review} disabled={!table.trim()}/>
@@ -88,14 +119,10 @@ function ProductEditor({ category, onDone, sourceUrl }: { category: FitCategory;
     <AppText variant="caption" muted>{labels.map((label, i) => label + ' ' + fmt(row.measurements[i]) + 'cm').join(' · ')}</AppText>
    </View>)}
    <Pressable accessibilityRole="checkbox" accessibilityLabel="측정 항목·단위·순서를 확인했습니다."
-    accessibilityState={{ checked }} onPress={() => setChecked(value => !value)} style={styles.check}>
+    accessibilityState={{ checked }} aria-checked={checked} onPress={() => setChecked(value => !value)} style={styles.check}>
     <AppText>{checked ? '✓' : '○'} 측정 항목·단위·순서를 확인했습니다.</AppText>
    </Pressable>
   </View>}
-  <View aria-live="polite" accessibilityLiveRegion="polite">
-   {error ? <AppText>{error}</AppText> : null}
-   {hint ? <AppText variant="caption" muted>{hint}</AppText> : null}
-  </View>
   <GlassButton label="사이즈표 저장하고 분석" onPress={save} disabled={!preview || !checked || !name.trim() || !table.trim()}/>
  </Card>;
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -101,8 +101,10 @@ function AdaptiveGlassButton({ label, onPress, disabled = false }: GlassButtonPr
   const [pressed, setPressed] = useState(false);
   return <Animated.View style={motion.style}><GlassSurface interactive pressed={pressed && !disabled}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPressIn={()=>{setPressed(true);motion.onPressIn();}} onPressOut={()=>{setPressed(false);motion.onPressOut();}} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><Chevron/></Pressable></GlassSurface></Animated.View>;
 }
-export function Field(props: TextInputProps) {
-  return <TextInput placeholderTextColor={t.color.muted} {...props} style={[s.field, props.style]} />;
+export function Field({ invalid = false, ref, ...props }: TextInputProps & { invalid?: boolean; ref?: Ref<TextInput> }) {
+  const semantics = Platform.OS === 'web' && invalid ? { 'aria-invalid': true } : {};
+  return <TextInput {...semantics} ref={ref} placeholderTextColor={t.color.muted} {...props}
+    style={[s.field, props.style, invalid && { borderColor: t.color.danger, borderWidth: 1 }]} />;
 }
 export function Row({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
   const motion = usePressMotion(t.motion.press, 0.985);

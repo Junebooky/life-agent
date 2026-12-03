@@ -14,7 +14,7 @@ python3 -m playwright install chromium
 python3 scripts/qa/serve-web.py
 ```
 
-In a separate shell, run these scripts against the loopback server on port 8756. For an existing Playwright-compatible Chromium, add `--chromium /path/to/chromium`. To repeat automated accessibility checks, supply `--axe /path/to/axe.min.js` to the directory and Playbook tests.
+In a separate shell, run these scripts against the loopback server on port 8756. For an existing Playwright-compatible Chromium, add `--chromium /path/to/chromium`. To repeat automated accessibility checks, supply `--axe /path/to/axe.min.js` to the directory, Playbook and supported Fit tests.
 
 ```sh
 python3 scripts/qa/studio-directory.py
@@ -22,6 +22,7 @@ python3 scripts/qa/playbook-delete.py
 python3 scripts/qa/playbook-provenance.py
 python3 scripts/qa/fit-product-loop.py
 python3 scripts/qa/fit-body-circumference.py
+python3 scripts/qa/fit-input-recovery.py
 python3 scripts/qa/fit-musinsa-size-table.py
 python3 scripts/qa/fit-musinsa-pants-table.py
 python3 scripts/qa/fit-press-feedback.py
