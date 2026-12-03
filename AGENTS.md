@@ -35,3 +35,8 @@
 ## Product previews
 - Review design in actual Expo React Native routes first, on iOS, Android and Web. Chat sketches are optional and must not be described as the live app. Do not build separate standalone HTML prototypes as the default.
 - Photorealistic generated fixture imagery is allowed for visual examples; garment recolor and shape transforms are illustrative, not physically simulated fitting or user body prediction. Never call a fixed example photo an image of the user's garment. Keep dimensions authoritative and sources clear. No real face images in the repository.
+
+## Size Intelligence first
+- Prioritize real source measurements, category-specific flat garment dimensions and user-confirmed experience over synthetic garment graphics. Preserve old assets as research only; no try-on or 3D garment renderer in the primary fit flow.
+- Explicit cm/in conversion; never infer body circumference from garment width or convert unknown measurement conventions. Missing data blocks ranking; user confirms imported rows. Show tolerances, weights, absolute weighted distance, ties and no-within-range result. No calibrated fit probabilities.
+- Experience may become a reference only by explicit user action. No inferred preferences, automatic product scraping, or persistence claims until implemented.

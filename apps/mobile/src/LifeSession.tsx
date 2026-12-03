@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useState,type ReactNode} from 'react';
+import {useFitSession} from './FitSession';
 export type ReferenceGarment={measurements:number[];name:string;custom:boolean};
 export type Capture={id:number;kind:'link'|'note';content:string};
 export type Rule={id:string;title:string;detail:string;enabled:boolean};
@@ -12,12 +13,13 @@ const initialRules:Rule[]=[
  {id:'nutrition',title:'영양성분은 100g 기준으로 비교한다.',detail:'등록된 규칙 · 자동 적용 엔진 연결 예정',enabled:true},
 ];
 function useSessionState(){
+ const fit=useFitSession();
  const [referenceGarment,setReferenceGarment]=useState<ReferenceGarment>({measurements:[48,55,69,23],name:'기준 티셔츠',custom:false});
  const [captures,setCaptures]=useState<Capture[]>([]);
  const [rules,setRules]=useState<Rule[]>(initialRules);
  const [notes,setNotes]=useState<Note[]>(()=>['사이즈보다 실측을 비교한다.','영양성분은 100g 기준으로 비교한다.','가격보다 실제 사용 가치를 고려한다.'].map(text=>({id:next(),text})));
  const [decisions,setDecisions]=useState<Decision[]>([]);
- return {captures,rules,notes,decisions,referenceGarment,setReferenceGarment,
+ return {captures,rules,notes,decisions,referenceGarment,setReferenceGarment,fit,
   addCapture:(kind:Capture['kind'],content:string)=>{setCaptures(old=>[{id:next(),kind,content:content.trim()},...old]);},
   removeCapture:(id:number)=>setCaptures(old=>old.filter(x=>x.id!==id)),
   toggleRule:(id:string)=>setRules(old=>old.map(x=>x.id===id?{...x,enabled:!x.enabled}:x)),

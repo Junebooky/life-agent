@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeFitValues,parseSizeTable,fitRanking} from './fit.mjs';
+const ref=[48,55,69,23],rows=parseSizeTable('tee','S,46,52,67,22\nM,48,55,70,23\nL,50,58,73,24\nXL,52,61,75,25');
+test('normalizes inches to cm',()=>assert.deepEqual(normalizeFitValues('tee',['20','21','27','9'],'in'),[50.8,53.34,68.58,22.86]));
+test('validates category fields',()=>{assert.throws(()=>normalizeFitValues('pants',['48','55','69','23']));assert.throws(()=>normalizeFitValues('tee',['48','','69','23']));assert.throws(()=>normalizeFitValues('tee',['48','55','201','23']));});
+test('parses tabs and rejects duplicates and headers',()=>{assert.equal(parseSizeTable('tee','M\t48\t55\t69\t23')[0].label,'M');assert.throws(()=>parseSizeTable('tee','M,48,55,69,23\nm,48,55,70,23'));assert.throws(()=>parseSizeTable('tee','size,shoulder,chest,length,sleeve'));});
+test('closest size within limits',()=>{const r=fitRanking('tee',ref,rows,[3,3,3,1],[2,2,2,2]);assert.equal(r[0].label,'M');assert.equal(r[0].distance,.3);assert.deepEqual(r[3].delta,[4,6,6,2]);});
+test('no candidate within tolerance is explicit',()=>assert.equal(fitRanking('tee',ref,rows,[3,3,3,1],[0,0,0,0]).every(r=>!r.within),true));
+test('weight alters ranking with broad tolerances',()=>{const c=[{label:'A',measurements:[50,55,69,23]},{label:'B',measurements:[48,57,69,23]}];assert.equal(fitRanking('tee',ref,c,[3,1,1,1],[5,5,5,5])[0].label,'B');assert.equal(fitRanking('tee',ref,c,[1,3,1,1],[5,5,5,5])[0].label,'A');});
+test('rejects invalid preferences and candidate data',()=>{assert.throws(()=>fitRanking('tee',ref,rows,[0,0,0,0],[2,2,2,2]));assert.throws(()=>fitRanking('tee',ref,rows,[1,1,1,1],[-1,2,2,2]));assert.throws(()=>fitRanking('tee',ref,[{label:'M',measurements:[48,55,69]}],[1,1,1,1],[2,2,2,2]));});
+test('ties remain equal and deterministic',()=>{const r=fitRanking('tee',ref,[{label:'B',measurements:ref},{label:'A',measurements:ref}],[1,1,1,1],[1,1,1,1]);assert.equal(r[0].label,'A');assert.equal(r[0].distance,r[1].distance);});

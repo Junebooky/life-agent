@@ -29,3 +29,5 @@ export function parseGarmentMeasurements(values) {
   if(numbers.some(n=>!Number.isFinite(n)||n<=0||n>200))throw new RangeError('Measurement outside demo range');
   return numbers;
 }
+
+export { fitCategories, normalizeFitValues, parseSizeTable, fitRanking } from './fit.mjs';
