@@ -32,6 +32,7 @@ python3 scripts/qa/fit-musinsa-shirt-table.py
 python3 scripts/qa/fit-press-feedback.py
 python3 scripts/qa/fit-diagram-focus.py
 python3 scripts/qa/fit-nearest-choice.py
+python3 scripts/qa/fit-size-pair.py
 python3 scripts/qa/live-motion.py
 python3 scripts/qa/nutrition-compare.py
 python3 scripts/qa/nutrition-input-recovery.py
@@ -56,3 +57,8 @@ A fresh session has no saved notes. The Playbook input shows an example as guida
 Inbox deletion confirms the exact item and explains scope. Removing a shared item from Inbox does not alter a copied Playbook note or a previously registered Fit product or reference.
 
 Fit reset follows the same cancel-first confirmation. Verify that confirming clears current Fit records and the saved browser copy, turns off local opt-in after reload, and leaves other session records untouched.
+
+
+## Size-to-size Fit comparison
+
+Use a confirmed product table with at least two sizes. The original reference comparison remains the default. The two-size view uses a common viewport, grid and geometry for both candidates; selecting a measurement updates the signed difference from the left size to the right size. Undrawable or unverified seam details do not become fitting predictions. Verify distinct choices after a product change, correct source values, keyboard focus, reduced motion, readable narrow layouts and a return to the original reference comparison.

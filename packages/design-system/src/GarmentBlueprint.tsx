@@ -122,17 +122,17 @@ function MeasurementGuide({ guide, index, scale, emphasis }: {
   </AnimatedGuide>;
 }
 
-function Plot({ reference, candidate, bounds, category, showGuides, focus = null, overlay = false }: {
-  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; category: FitCategory; showGuides: boolean; focus?: string | null; overlay?: boolean;
+function Plot({ reference, candidate, bounds, category, showGuides, focus = null, overlay = false, sharedGrid = false }: {
+  reference?: FitGeometry; candidate?: FitGeometry; bounds: FitBounds; category: FitCategory; showGuides: boolean; focus?: string | null; overlay?: boolean; sharedGrid?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const top = category !== 'pants';
   const collar = category === 'shirt';
   const scale = bounds.width / 300;
-  const baseline = Math.max(0, ...[reference, candidate].flatMap(g => g?.points.filter((_, i) => i % 2) ?? []));
+  const baseline = sharedGrid ? bounds.y + bounds.height - scale * 12 : Math.max(0, ...[reference, candidate].flatMap(g => g?.points.filter((_, i) => i % 2) ?? []));
   const grid = [0, .2, .4, .6, .8, 1].map(f => `M ${bounds.x * .84} ${baseline * f} H ${-bounds.x * .84}`).join(' ');
   return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Svg width="100%" height={overlay ? 285 : 210}
+    <Svg width="100%" height={sharedGrid ? 156 : overlay ? 285 : 210}
       viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} preserveAspectRatio="xMidYMid meet">
       <Defs>
         <LinearGradient id={id+'reference'} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -209,11 +209,56 @@ export function GarmentBlueprint({ category, reference, candidate, bounds, label
   </View>;
 }
 
+type BlueprintSize = {
+  label: string;
+  measurements: readonly number[];
+  geometry: FitGeometry | null;
+};
+
+export function GarmentSizePair({ category, bounds, primary, secondary, labels }: {
+  category: FitCategory;
+  bounds: FitBounds;
+  primary: BlueprintSize;
+  secondary: BlueprintSize;
+  labels: readonly string[];
+}) {
+  const [focus, setFocus] = useState(0);
+  const figures = [primary, secondary];
+  const hasGuide = (i: number) => figures.every(size => size.geometry?.guides.some(guide => guide.label === labels[i]));
+  return <View style={s.group} testID="fit-size-pair-graphic">
+    <View style={s.focusGroup}>
+      <AppText variant="caption" muted>확대하지 않고, 확인할 실측만 강조해요.</AppText>
+      <View style={s.focusChoices}>{labels.map((label, i) =>
+        <CinematicPressable key={label} onPress={() => setFocus(i)} selected={focus === i} emphasis="compact"
+          accessibilityLabel={label + ' 두 사이즈 비교'}
+          surfaceStyle={[s.focusItem, focus === i && s.legendSelected]}>
+          <AppText variant="caption" center>{label}</AppText>
+        </CinematicPressable>)}</View>
+    </View>
+    <View style={[s.stage, s.columns]}>
+      {figures.map((size, i) => <View key={i} style={s.half} testID={i === 0 ? 'fit-pair-current' : 'fit-pair-other'}>
+        <AppText variant="caption" muted center>{i === 0 ? '지금 보는 사이즈' : '비교 사이즈'}</AppText>
+        <AppText variant="title" center>{size.label}</AppText>
+        {size.geometry
+          ? <Plot candidate={size.geometry} bounds={bounds} category={category} showGuides={hasGuide(focus)} focus={labels[focus]} sharedGrid/>
+          : <View style={s.pairFallback}><AppText variant="caption" muted center>도식으로 표현할 수 없는 실측이에요.</AppText></View>}
+      </View>)}
+    </View>
+    <View style={[s.legendItem, s.legendSelected]} aria-live="polite" accessibilityLiveRegion="polite" testID="fit-pair-measurement">
+      <AppText variant="caption" muted>{labels[focus]}{!hasGuide(focus) ? ' · 수치만 표시' : ''}</AppText>
+      <AppText variant="title">{signed(secondary.measurements[focus] - primary.measurements[focus])} cm</AppText>
+      <AppText variant="caption" muted>{primary.label} {primary.measurements[focus]} → {secondary.label} {secondary.measurements[focus]} cm</AppText>
+    </View>
+    <AppText variant="caption" muted>두 그림은 같은 축척의 평면 도식이에요. 봉제선은 설명용이고, 실제 착용 모습을 예측하지 않아요.</AppText>
+  </View>;
+}
+
 const s = StyleSheet.create({
   group: { gap: t.space.md },
   stage: { backgroundColor: t.color.canvas, borderRadius: t.radius.lg, padding: t.space.sm },
   columns: { flexDirection: 'row', gap: t.space.sm, justifyContent: 'center' },
   half: { flex: 1, minWidth: 0, gap: t.space.xs },
+  pairFallback: { height: 156, justifyContent: 'center' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
   swatch: { width: t.space.sm, height: t.space.sm, borderRadius: t.radius.pill },
   focusGroup: { gap: t.space.xs },
