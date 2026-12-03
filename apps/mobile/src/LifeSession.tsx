@@ -18,7 +18,7 @@ function useSessionState(){
  const [referenceGarment,setReferenceGarment]=useState<ReferenceGarment>({measurements:[48,55,69,23],name:'기준 티셔츠',custom:false});
  const [captures,setCaptures]=useState<Capture[]>([]);
  const [rules,setRules]=useState<Rule[]>(initialRules);
- const [notes,setNotes]=useState<Note[]>(()=>['사이즈보다 실측을 비교한다.','영양성분은 100g 기준으로 비교한다.','가격보다 실제 사용 가치를 고려한다.'].map(text=>({id:next(),text})));
+ const [notes,setNotes]=useState<Note[]>([]);
  const [decisions,setDecisions]=useState<Decision[]>([]);
  return {captures,rules,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
   addCapture:(kind:Capture['kind'],content:string)=>{setCaptures(old=>[{id:next(),kind,content:content.trim()},...old]);},

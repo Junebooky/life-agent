@@ -18,7 +18,12 @@ with sync_playwright() as pw:
         page.goto(args.base_url.rstrip('/') + '/home')
         page.get_by_role('tab', name='기록', exact=True).click()
         note = 'QA용 기준: 옷은 총장을 먼저 비교해요.'
-        neighbor = '사이즈보다 실측을 비교한다.'
+        neighbor = 'QA용 기준: 같은 소재끼리 비교해요.'
+        field = page.get_by_label('새 생활 지식', exact=True)
+        expect(page.get_by_text('아직 기준이 없어요.', exact=True)).to_be_visible()
+        expect(page.get_by_role('button', name='기준 추가', exact=True)).to_be_disabled()
+        field.fill(neighbor)
+        page.get_by_role('button', name='기준 추가', exact=True).click()
         page.get_by_label('새 생활 지식', exact=True).fill(note)
         page.get_by_role('button', name='기준 추가', exact=True).click()
         selected = page.get_by_text(note, exact=True)

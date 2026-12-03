@@ -19,6 +19,7 @@ In a separate shell, run these scripts against the loopback server on port 8756.
 ```sh
 python3 scripts/qa/studio-directory.py
 python3 scripts/qa/playbook-delete.py
+python3 scripts/qa/playbook-provenance.py
 python3 scripts/qa/fit-product-loop.py
 python3 scripts/qa/fit-musinsa-size-table.py
 python3 scripts/qa/fit-musinsa-pants-table.py
@@ -40,3 +41,5 @@ The smoke tests cover SPA refresh and direct routes, navigation from Home and ta
 ## Playbook at 320 px
 
 The original browser flow exposed three identical delete buttons and one activation removed the corresponding note immediately. The updated flow gives every delete action the title of its note as its accessible context. The first activation opens confirmation and leaves focus on Cancel. A second distinct confirmation removes only that note; the list and other notes remain unchanged.
+
+A fresh session has no saved notes. The Playbook input shows an example as guidance only; notes and the Universe knowledge count reflect explicit additions from Playbook or Inbox. A duplicate notice leaves the draft intact, and a browser refresh confirms that notes are session-only.

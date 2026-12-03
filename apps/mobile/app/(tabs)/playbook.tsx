@@ -15,17 +15,29 @@ export default function Playbook() {
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
 
+  function saveDraft() {
+    const text = draft.trim();
+    if (!text) return;
+    if (notes.some(note => note.text === text)) {
+      setNotice('이미 추가한 기준이에요.');
+      return;
+    }
+    addNote(text);
+    setDraft('');
+    setNotice('기준을 추가했어요.');
+  }
+
   return <Screen>
     <Header eyebrow="Life playbook" title="나만의 기준" subtitle="다음 선택에도 쓰고 싶은 기준을 적어두세요."/>
     <Card tone="frosted">
-      <Field accessibilityLabel="새 생활 지식" placeholder="예: 옷을 살 땐 사이즈보다 실측을 본다." value={draft} onChangeText={setDraft} maxLength={2000} multiline/>
-      <GlassButton label="기준 추가" disabled={!draft.trim()} onPress={() => { addNote(draft); setDraft(''); }}/>
-      <AppText variant="caption" muted>기준은 현재 세션에만 남아요.</AppText>
+      <Field accessibilityLabel="새 생활 지식" placeholder="예: 옷을 살 땐 사이즈보다 실측을 본다." value={draft} onChangeText={value => { setDraft(value); setNotice(''); }} maxLength={2000} multiline/>
+      <GlassButton label="기준 추가" disabled={!draft.trim()} onPress={saveDraft}/>
+      <View aria-live="polite" accessibilityLiveRegion="polite">
+        {notice ? <AppText variant="caption" muted>{notice}</AppText> : null}
+      </View>
+      <AppText variant="caption" muted>이 세션에만 남고, 새로고침하면 사라져요.</AppText>
     </Card>
     <SectionHeading title="저장한 기준" detail={notes.length + '개'}/>
-    <View aria-live="polite" accessibilityLiveRegion="polite">
-      {notice ? <AppText variant="caption" muted>{notice}</AppText> : null}
-    </View>
     {!notes.length && <InsightCard title="아직 기준이 없어요." body="다음에 다시 쓰고 싶은 기준을 위에 적어보세요."/>}
     {notes.map(note => {
       const confirming = pendingDelete === note.id;
