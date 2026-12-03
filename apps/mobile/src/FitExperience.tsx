@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {Linking,Pressable,StyleSheet,View} from 'react-native';
 import {router} from 'expo-router';
-import {AppText,BackButton,Card,CinematicPressable,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,Row,LivingNumber,FitDeltaBar,GarmentBlueprint,tokens as t} from '@life/design-system';
+import {AppText,BackButton,Card,CinematicPressable,Field,GlassButton,Header,Screen,SegmentedControl,InsightCard,Row,StatusTag,LivingNumber,FitDeltaBar,GarmentBlueprint,tokens as t} from '@life/design-system';
 import {fitCategories,fitRanking,normalizeFitValues,importFitTable,garmentGeometry,fitGeometryBounds,type FitCategory,type FitRank,type FitCandidate} from '@life/domain';
 import {BodyFitQuick} from './BodyFitQuick';
 import {FitExperienceCard} from './FitExperienceCard';
@@ -111,6 +111,21 @@ function MemoryEditor({category,product,size,onDone}:{category:FitCategory;produ
  function save(){try{const measurements=normalizeFitValues(category,values,unit);fit.addExperience({category,product,size,measurements,rating,note:note.trim()});onDone();}catch{setError('실제 구매한 의류의 실측을 모두 입력하세요.');}}
  return <Card><AppText variant="heading">착용 경험 기록</AppText><AppText>{product} · {size}</AppText><AppText variant="caption" muted>구매 후 직접 입어본 의류만 기록하세요. 실제로 측정한 값을 입력합니다.</AppText><UnitSelector unit={unit} onChange={setUnit}/><MeasurementFields labels={labels} values={values} onChange={setValues}/><AppText>착용 만족도 · {rating}/5</AppText><SegmentedControl items={options([1,2,3,4,5])} value={String(rating)} onChange={v=>setRating(Number(v))}/><Field accessibilityLabel="착용 경험 메모" placeholder="기장, 여유, 소재 등" value={note} onChangeText={setNote} multiline maxLength={500}/>{error!==''&&<AppText>{error}</AppText>}<GlassButton label="실제 착용 경험 저장" onPress={save}/></Card>;
 }
+function FitReadiness({ hasReference, hasProduct, onReference, onProduct }: {
+ hasReference:boolean; hasProduct:boolean; onReference:()=>void; onProduct:()=>void;
+}){
+ const count=Number(hasReference)+Number(hasProduct);
+ const title=hasReference?'상품 사이즈표가 필요해요.':hasProduct?'내 기준 옷의 실측이 필요해요.':'두 가지 실측을 준비해 주세요.';
+ return <View testID="fit-comparison-readiness">
+  <Card tone="frosted">
+   <StatusTag>비교 준비 {count}/2</StatusTag>
+   <AppText variant="heading">{title}</AppText>
+   <AppText muted>같은 종류의 기준 옷과 상품을 비교해요. 두 실측이 있어야 도식이 나와요.</AppText>
+   {hasReference?<AppText variant="caption" muted>기준 의류 등록됨</AppText>:<Row title="기준 의류 등록" subtitle="내가 잘 입는 옷의 실측 입력" onPress={onReference}/>}
+   {hasProduct?<AppText variant="caption" muted>상품 사이즈표 등록됨</AppText>:<Row title="상품 사이즈표 등록" subtitle="판매처 실측을 직접 붙여넣기" onPress={onProduct}/>}
+  </Card>
+ </View>;
+}
 function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:FitCategory;sourceUrl?:string;initialMode:Mode;onCaptureSaved:()=>void}){
  const {fit}=useLifeSession(),labels=fitCategories[category].fields;
  const refs=fit.references.filter(r=>r.category===category),product=fit.products[category],prefs=fit.preferences[category]??defaultFitPreferences(category);
@@ -132,6 +147,7 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
  const scale=Math.max(5,...(selected?.delta.map(Math.abs)??[]),...prefs.tolerances);
  const setPreference=(kind:'weights'|'tolerances',index:number,value:number)=>fit.savePreferences(category,{...prefs,[kind]:prefs[kind].map((x,i)=>i===index?value:x)});
  const changeMode=(m:Mode)=>{setMode(m);setMessage('');setRecording(false);};
+ const addReference=()=>{setEditId(undefined);setEditor(true);changeMode('reference');};
  function promote(record:FitExperienceRecord){const key=fit.saveReference({name:record.product+' '+record.size,category,measurements:[...record.measurements],source:'experience'});setRefId(key);setMessage('직접 확인한 실측을 기준 의류로 저장했습니다.');}
  return <>
  <SegmentedControl items={modes} value={mode} onChange={v=>changeMode(v as Mode)}/>
@@ -150,12 +166,14 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
  </>:<>
  <SegmentedControl items={[{label:'좋아하는 옷',value:'garment'},{label:'내 신체 치수',value:'body'}]} value={basis} onChange={v=>setBasis(v as 'garment'|'body')}/>
  {basis==='body'?<BodyFitQuick category={category} size={size||selected?.label||product?.rows[0]?.label||''} onSizeChange={setSize} onProduct={()=>changeMode('product')}/>:<>
+ {(!reference || !product) && <FitReadiness hasReference={!!reference} hasProduct={!!product}
+ onReference={addReference} onProduct={()=>changeMode('product')}/>}
  {selected&&reference&&<Card><AppText variant="caption" muted>VISUAL FIT · {product?.source==='example'?'예시 상품':'직접 입력한 상품'}</AppText><AppText variant="heading">어느 정도 다를까요?</AppText><AppText variant="caption" muted>기준: {reference.name} · 상품: {product?.name}</AppText>
  <View style={styles.sizeGrid} testID="fit-size-choices">{sizeChoices.map(r=><CinematicPressable key={r.label} selected={selected.label===r.label} onPress={()=>setSize(r.label)} emphasis="compact" style={styles.sizeTarget} surfaceStyle={[styles.sizeTile,selected.label===r.label&&styles.activeSize]}><AppText variant="title" center>{r.label}</AppText><AppText variant="caption" center muted>{r.within?'범위 내':'범위 초과'}</AppText><AppText variant="caption" center>{r.distance.toFixed(2)}cm</AppText></CinematicPressable>)}</View>
 
  {referenceGeometry&&candidateGeometry?<GarmentBlueprint key={category+':'+reference.id} reference={referenceGeometry} candidate={candidateGeometry} bounds={bounds} category={category} labels={labels} values={selected.measurements} referenceValues={reference.measurements} size={selected.label}/>:<AppText muted>입력 실측을 현재 도면으로 표현하기 어렵습니다. 아래 실측 차이는 그대로 확인할 수 있습니다.</AppText>}
  <AppText variant="title">{selected.within?'기준 옷과 비슷한 실측':'기준 옷과 다른 실측'}</AppText>{(!referenceGeometry || !candidateGeometry) && <AppText muted>{labels.map((l,i)=>l+' '+sign(selected.delta[i])+'cm').join(' · ')}</AppText>}</Card>}
- <Card><Row title={reference?.name??'기준 의류 등록'} subtitle={reference?.source==='example'?'예시 기준 · 내 옷으로 바꾸기':'비교 기준 선택 · 수정'} onPress={()=>changeMode('reference')}/><Row title={product?.name??'비교할 상품 등록'} subtitle={product?.source==='example'?'예시 상품 · 실제 사이즈표 입력':'상품 링크 · 사이즈표 수정'} onPress={()=>changeMode('product')}/></Card>
+ {reference&&product&&<Card><Row title={reference.name} subtitle={reference.source==='example'?'예시 기준 · 내 옷으로 바꾸기':'비교 기준 선택 · 수정'} onPress={()=>changeMode('reference')}/><Row title={product.name} subtitle={product.source==='example'?'예시 상품 · 실제 사이즈표 입력':'상품 링크 · 사이즈표 수정'} onPress={()=>changeMode('product')}/></Card>}
  {product?.url&&<GlassButton label="상품 원본 페이지 열기" onPress={()=>{if(validURL(product.url))void Linking.openURL(product.url).catch(()=>setMessage('링크를 열 수 없습니다.'))}}/>}{message!==''&&<AppText>{message}</AppText>}
  {best&&<Card><AppText variant="caption" muted>가까운 사이즈</AppText><AppText variant="heading">{tied.map(r=>r.label).join(' / ')} · {best.within?'허용 범위 내':'허용 범위 초과'}</AppText><AppText muted>{best.within?'기준 의류에 가장 가까운 실측입니다.':'모든 항목이 허용 범위에 드는 후보는 없습니다.'}</AppText><GlassButton label={showDetails?'상세 비교 접기':'상세 비교 및 설정'} onPress={()=>setShowDetails(v=>!v)}/></Card>}
  {showDetails&&<> {best&&selected?<><Card><AppText variant="caption" muted>{best.within?'WITHIN YOUR LIMITS':'OUTSIDE YOUR LIMITS'}</AppText><AppText variant="display">{tied.map(r=>r.label).join(' / ')}</AppText><AppText variant="title">{best.within?'허용 범위 내 가장 가까운 실측':'허용 범위 내 후보 없음'}</AppText><AppText muted>{best.within?'가중 실측 차이가 가장 작은 후보입니다.':'아래 후보는 허용 범위를 초과합니다. 가장 적은 가중 초과량 기준의 참고 결과입니다.'}</AppText><LivingNumber value={best.distance} decimals={2} unit="cm"/><AppText variant="caption" muted>가중 평균 절대 차이 · 착용 성공 확률 아님{tied.length>1?' · 동률 후보':''}</AppText></Card>
@@ -164,7 +182,7 @@ function CategoryFit({category,sourceUrl,initialMode,onCaptureSaved}:{category:F
  </>:<InsightCard title="비교를 시작할 준비가 필요해요." body="같은 카테고리의 기준 의류와 상품 사이즈표를 등록하세요."/>}
  <Card><AppText variant="title">나의 실측 중요도와 허용 범위</AppText><AppText variant="caption" muted>초기값은 예시입니다. 실제 선호에 맞게 조정하세요. 순위: 허용 범위 충족 → 가중 초과량 → 가중 평균 절대 차이.</AppText><GlassButton label={showPrefs?'설정 접기':'비교 기준 설정'} onPress={()=>setShowPrefs(v=>!v)}/>{showPrefs&&labels.map((l,i)=><View style={styles.group} key={l}><AppText>{l}</AppText><SegmentedControl items={[{label:'보통',value:'1'},{label:'중요',value:'2'},{label:'매우 중요',value:'3'}]} value={String(prefs.weights[i])} onChange={v=>setPreference('weights',i,Number(v))}/><AppText variant="caption" muted>허용 차이 ±{prefs.tolerances[i]}cm</AppText><SegmentedControl items={options([0,1,2,3,5,10])} value={String(prefs.tolerances[i])} onChange={v=>setPreference('tolerances',i,Number(v))}/></View>)}</Card>
  </>}
- {!best&&<InsightCard title="기준 옷과 상품을 등록하세요." body="같은 카테고리의 실측을 입력하면 바로 비교할 수 있어요."/>}
+ {reference&&product&&!best&&<InsightCard title="비교할 사이즈가 없어요." body="기준 의류나 상품의 실측을 확인해 주세요."/>}
  </>}
  </>}
  <AppText variant="caption" muted>기기 저장은 My에서 직접 허용할 수 있습니다. 링크 자동 분석·OCR·가상 착용은 지원하지 않습니다.</AppText>

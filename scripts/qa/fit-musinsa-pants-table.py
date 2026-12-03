@@ -27,14 +27,19 @@ with sync_playwright() as pw:
         def button(label):
             return page.get_by_role('button', name=re.compile(label)).filter(visible=True)
         button('^바지$').click()
-        button('^기준 의류$').click()
-        button('^새 기준 의류 등록$').click()
+        readiness = page.get_by_test_id('fit-comparison-readiness')
+        expect(readiness).to_contain_text('비교 준비 0/2')
+        expect(page.get_by_test_id('fit-visual-overlay')).to_have_count(0)
+        readiness.get_by_role('button', name=re.compile('^기준 의류 등록')).click()
         page.get_by_label('기준 의류 이름', exact=True).fill('검증용 바지 기준')
         for label, value in zip(('허리 단면', '허벅지 단면', '밑위', '밑단 단면', '총장'),
                                 ('35', '29.25', '30.7', '24.5', '98')):
             page.get_by_label(label, exact=True).fill(value)
         button('^기준 의류 저장$').click()
-        button('^상품$').click()
+        expect(readiness).to_contain_text('비교 준비 1/2')
+        expect(readiness).to_contain_text('기준 의류 등록됨')
+        expect(readiness.get_by_role('button')).to_have_count(1)
+        readiness.get_by_role('button', name=re.compile('^상품 사이즈표 등록')).click()
         page.get_by_label('상품 이름', exact=True).fill(PRODUCT)
         page.get_by_label('상품 링크', exact=True).fill(SOURCE)
         page.get_by_label('사이즈표 행', exact=True).fill(TABLE)
@@ -44,6 +49,7 @@ with sync_playwright() as pw:
             '허리 단면 37.5cm · 허벅지 단면 30.5cm · 밑위 31.4cm · 밑단 단면 25cm · 총장 99cm')).to_be_visible()
         page.get_by_role('checkbox').click()
         button('^사이즈표 저장하고 분석$').click()
+        expect(readiness).to_have_count(0)
         expect(button(r'^M\b')).to_have_attribute('aria-pressed', 'true')
         button(r'^L\b').click()
         for index, delta in enumerate(('+2.5 cm', '+1.25 cm', '+0.7 cm', '+0.5 cm', '+1 cm')):
