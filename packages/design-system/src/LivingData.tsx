@@ -31,8 +31,8 @@ export function AnimatedBar({fraction,label}: {fraction:number;label:string}) {
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:Math.round(target*100)}} style={s.track}><Animated.View style={[s.fill,style]}/></View>;
 }
 const s=StyleSheet.create({
- number:{fontSize:t.type.display,fontWeight:t.weight.light,color:t.color.ink,letterSpacing:-1.5,fontVariant:['tabular-nums']},
- unit:{fontSize:t.type.caption,fontWeight:t.weight.regular,color:t.color.muted,letterSpacing:0},
+ number:{...t.typography.display,color:t.color.ink,fontVariant:['tabular-nums']},
+ unit:{...t.typography.caption,color:t.color.muted,letterSpacing:0},
  track:{height:8,backgroundColor:t.color.silver,borderRadius:t.radius.pill,overflow:'hidden'},
  fill:{height:8,backgroundColor:t.color.aura,borderRadius:t.radius.pill}
 });

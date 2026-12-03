@@ -10,7 +10,7 @@ export default function My() {
       <StatusTag>{!fit.storageReady ? '저장 상태 확인 중' : fit.storageEnabled ? 'Fit 기기 저장 켜짐' : 'Fit 기기 저장 꺼짐'}</StatusTag>
       <AppText variant="heading">Fit 데이터</AppText>
       <AppText muted>Fit 기록은 이 기기에만 저장할 수 있어요. 나머지 기록은 현재 세션에만 남아요.</AppText>
-      <Row title="Fit 데이터 저장 및 삭제" subtitle="저장 허용 또는 기존 기록 삭제" onPress={() => router.push('/fit-privacy')}/>
+      <Row embedded title="Fit 데이터 저장 및 삭제" subtitle="저장 허용 또는 기존 기록 삭제" onPress={() => router.push('/fit-privacy')}/>
     </Card>
     <SectionHeading title="내 기록"/>
     <Row title="선택 기록" subtitle="비교 결과와 적용한 기준" onPress={() => router.push('/intelligence/decision-history')}/>
@@ -23,6 +23,6 @@ export default function My() {
     <SectionHeading title="스튜디오와 도구"/>
     <Row title="Color Studio" subtitle="선호 컬러 비교" onPress={() => router.push('/studios/color')}/>
     <Row title="기준 의류" subtitle="내 옷 실측 관리" onPress={() => router.push('/studios/fit')}/>
-    <Card><Row title="Component Playground" subtitle="공통 UI 동작 확인" onPress={() => router.push('/playground')}/></Card>
+    <Card><Row embedded title="Component Playground" subtitle="공통 UI 동작 확인" onPress={() => router.push('/playground')}/></Card>
   </Screen>;
 }

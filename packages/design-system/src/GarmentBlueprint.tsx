@@ -118,7 +118,7 @@ function MeasurementGuide({ guide, index, scale, emphasis }: {
     <AnimatedPath testID={`fit-measure-guide-${index}`} d={guideShape([x1, y1, x2, y2], scale * 2.9)} animatedProps={line}
       fill="none" stroke={t.fit.guide} strokeWidth={scale * (emphasis === 'focused' ? 1.45 : .85)} strokeLinecap="round"/>
     <AnimatedLabel x={(x1+x2)/2} y={(y1+y2)/2 - 3*scale} animatedProps={label} fill={t.fit.guide}
-      fontWeight={emphasis === 'focused' ? '600' : '500'} fontSize={scale * 11} textAnchor="middle">{String(index + 1)}</AnimatedLabel>
+      fontWeight={emphasis === 'focused' ? t.weight.medium : t.weight.regular} fontSize={scale * 11} textAnchor="middle">{String(index + 1)}</AnimatedLabel>
   </AnimatedGuide>;
 }
 
@@ -238,7 +238,7 @@ export function GarmentSizePair({ category, bounds, primary, secondary, labels }
     <View style={[s.stage, s.columns]}>
       {figures.map((size, i) => <View key={i} style={s.half} testID={i === 0 ? 'fit-pair-current' : 'fit-pair-other'}>
         <AppText variant="caption" muted center>{i === 0 ? '지금 보는 사이즈' : '비교 사이즈'}</AppText>
-        <AppText variant="title" center>{size.label}</AppText>
+        <AppText variant="title" center emphasis>{size.label}</AppText>
         {size.geometry
           ? <Plot candidate={size.geometry} bounds={bounds} category={category} showGuides={hasGuide(focus)} focus={labels[focus]} sharedGrid/>
           : <View style={s.pairFallback}><AppText variant="caption" muted center>도식으로 표현할 수 없는 실측이에요.</AppText></View>}
@@ -246,7 +246,7 @@ export function GarmentSizePair({ category, bounds, primary, secondary, labels }
     </View>
     <View style={[s.legendItem, s.legendSelected]} aria-live="polite" accessibilityLiveRegion="polite" testID="fit-pair-measurement">
       <AppText variant="caption" muted>{labels[focus]}{!hasGuide(focus) ? ' · 수치만 표시' : ''}</AppText>
-      <AppText variant="title">{signed(secondary.measurements[focus] - primary.measurements[focus])} cm</AppText>
+      <AppText variant="metric" numeric>{signed(secondary.measurements[focus] - primary.measurements[focus])} cm</AppText>
       <AppText variant="caption" muted>{primary.label} {primary.measurements[focus]} → {secondary.label} {secondary.measurements[focus]} cm</AppText>
     </View>
     <AppText variant="caption" muted>두 그림은 같은 축척의 평면 도식이에요. 봉제선은 설명용이고, 실제 착용 모습을 예측하지 않아요.</AppText>
