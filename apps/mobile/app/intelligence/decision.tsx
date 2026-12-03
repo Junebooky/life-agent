@@ -9,9 +9,8 @@ import {useLifeSession} from '../../src/LifeSession';
 const candidates=[{id:'A',scores:[90,65,78,75]},{id:'B',scores:[60,97,85,92]},{id:'C',scores:[80,78,98,70]}];
 const levels=[0,25,50,75,100].map(v=>({label:String(v),value:String(v)}));
 export default function Decision(){
- const {rules,saveDecision,decisions,removeDecision}=useLifeSession();
+ const {fitRule,saveDecision,decisions,removeDecision}=useLifeSession();
  const [weights,setWeights]=useState([25,100,75,75]);
- const fitRule=rules.some(r=>r.id==='fit'&&r.enabled);
  const ranked=rankCandidates(candidates.filter(c=>!fitRule||c.scores[1]>=80),weights);
  const best=ranked[0];
  const already=best&&decisions.some(d=>d.candidate===best.id&&d.fitRule===fitRule&&d.weights.every((w,i)=>w===weights[i]));

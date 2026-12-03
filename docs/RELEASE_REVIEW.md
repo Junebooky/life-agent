@@ -20,6 +20,7 @@ In a separate shell, run these scripts against the loopback server on port 8756.
 python3 scripts/qa/studio-directory.py
 python3 scripts/qa/playbook-delete.py
 python3 scripts/qa/playbook-provenance.py
+python3 scripts/qa/rule-provenance.py
 python3 scripts/qa/fit-product-loop.py
 python3 scripts/qa/fit-body-circumference.py
 python3 scripts/qa/fit-input-recovery.py
@@ -34,7 +35,7 @@ python3 scripts/qa/nutrition-compare.py
 python3 scripts/qa/nutrition-input-recovery.py
 ```
 
-The smoke tests cover SPA refresh and direct routes, navigation from Home and tab flows, Playbook deletion confirmation, Fit input and comparisons using public size charts, including which measurements are outside tolerance before the diagram, and nutrition calculations with three independently scaled SVG metrics. Check visible focus, readable typography and no horizontal scrolling at 320/390/430 px and desktop. Automated axe checks do not replace a manual screen reader review. Browser QA is local and must not exercise production data or accounts.
+The smoke tests cover SPA refresh and direct routes, navigation from Home and tab flows, Playbook deletion confirmation, Decision Studio filter provenance, Fit input and comparisons using public size charts, including which measurements are outside tolerance before the diagram, and nutrition calculations with three independently scaled SVG metrics. Check visible focus, readable typography and no horizontal scrolling at 320/390/430 px and desktop. Automated axe checks do not replace a manual screen reader review. Browser QA is local and must not exercise production data or accounts.
 
 ## Gates to close separately
 

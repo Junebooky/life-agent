@@ -63,7 +63,7 @@ export default function Playbook() {
         </View>
       </Card>;
     })}
-    <Row title="My Rules" subtitle="비교에 적용하는 규칙 확인" onPress={() => router.push('/intelligence/rules')}/>
+    <Row title="My Rules" subtitle="비교 참고 기준과 가상 평가 필터" onPress={() => router.push('/intelligence/rules')}/>
   </Screen>;
 }
 
