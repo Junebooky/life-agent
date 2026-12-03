@@ -1,0 +1,42 @@
+# Review branch: reproducible UI and release checks
+
+Use `booky/custom-me-shared-first` and record the exact SHA. This checklist is a review aid, not approval to merge or deploy. Use public storefront measurements and synthetic reference garments only.
+
+## Browser QA from the repository
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npm run build
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 scripts/qa/serve-web.py
+```
+
+In a separate shell, run these scripts against the loopback server on port 8756. For an existing Playwright-compatible Chromium, add `--chromium /path/to/chromium`. To repeat automated accessibility checks, supply `--axe /path/to/axe.min.js` to the directory and Playbook tests.
+
+```sh
+python3 scripts/qa/studio-directory.py
+python3 scripts/qa/playbook-delete.py
+python3 scripts/qa/fit-product-loop.py
+python3 scripts/qa/fit-musinsa-size-table.py
+python3 scripts/qa/fit-musinsa-pants-table.py
+python3 scripts/qa/fit-press-feedback.py
+python3 scripts/qa/live-motion.py
+python3 scripts/qa/nutrition-compare.py
+```
+
+The smoke tests cover SPA refresh and direct routes, navigation from Home and tab flows, Playbook deletion confirmation, Fit input and comparisons using public size charts, and nutrition calculations. Check visible focus, readable typography and no horizontal scrolling at 320/390/430 px and desktop. Automated axe checks do not replace a manual screen reader review. Browser QA is local and must not exercise production data or accounts.
+
+## Gates to close separately
+
+- [ ] Review an approved preview tied to the exact candidate SHA. Record CI on that SHA, including any failed or unavailable checks.
+- [ ] Recheck the existing Expo 56/Hermes memory regression in [the delivery sequence](DELIVERY_SEQUENCE.md#release-blocker-expo-56--hermes-v1). Any SDK change is separate work.
+- [ ] Export platform bundles with `npm run build:native-js -w @life/mobile` for dependency coverage. Separately compile and run real iOS and Android development builds; JS export is not a device pass.
+- [ ] Verify on iOS 26+, an older supported iOS, and Android: safe areas, keyboard, native Liquid Glass where applicable, font scaling, TalkBack/VoiceOver, reduced motion and reduced transparency, memory and scrolling.
+- [ ] Obtain explicit approval before updating `main` or production. Keep the last verified release and its rollback reference available.
+
+## Playbook at 320 px
+
+The original browser flow exposed three identical delete buttons and one activation removed the corresponding note immediately. The updated flow gives every delete action the title of its note as its accessible context. The first activation opens confirmation and leaves focus on Cancel. A second distinct confirmation removes only that note; the list and other notes remain unchanged.
