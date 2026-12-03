@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import Animated from 'react-native-reanimated';
 import { usePressMotion, useSlideIndicator } from '@life/motion';
 import { GlassMaterial } from './GlassMaterial';
+import { TabGlyph } from './TabGlyph';
 import { LivingNumber, AnimatedBar } from './LivingData';
 import { NativeSheet, PlatformPicker } from './PlatformControls';
 import { StudioArt } from './StudioArt';
@@ -44,11 +45,11 @@ function useOpaqueGlass() {
   }, []);
   return opaque || prefs.opaque;
 }
-export function GlassSurface({ children, style, interactive = false, floating = false }: { children: ReactNode; style?: ViewStyle; interactive?: boolean; floating?: boolean }) {
+export function GlassSurface({ children, style, interactive = false, floating = false, pressed = false }: { children: ReactNode; style?: ViewStyle; interactive?: boolean; floating?: boolean; pressed?: boolean }) {
   const opaque = useOpaqueGlass();
   const prefs = useContext(GlassPreferences);
   const native = Platform.OS === 'ios' && !prefs.custom && !opaque && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
-  return <View style={[s.glassShell, style]}>{native ? <GlassView glassEffectStyle="regular" colorScheme="light" isInteractive={interactive} style={s.glassFill}>{children}</GlassView> : <GlassMaterial opaque={opaque} floating={floating}>{children}</GlassMaterial>}</View>;
+  return <View style={[s.glassShell, style]}>{native ? <GlassView glassEffectStyle="regular" colorScheme="light" isInteractive={interactive} style={s.glassFill}>{children}</GlassView> : <GlassMaterial opaque={opaque} floating={floating} pressed={pressed}>{children}</GlassMaterial>}</View>;
 }
 export function GlassButton(props: GlassButtonProps) {
   const opaque = useOpaqueGlass();
@@ -58,7 +59,8 @@ export function GlassButton(props: GlassButtonProps) {
 }
 function AdaptiveGlassButton({ label, onPress, disabled = false }: GlassButtonProps) {
   const motion = usePressMotion(t.motion.press);
-  return <Animated.View style={motion.style}><GlassSurface interactive><Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPressIn={motion.onPressIn} onPressOut={motion.onPressOut} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><AppText>↗</AppText></Pressable></GlassSurface></Animated.View>;
+  const [pressed, setPressed] = useState(false);
+  return <Animated.View style={motion.style}><GlassSurface interactive pressed={pressed && !disabled}><Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPressIn={()=>{setPressed(true);motion.onPressIn();}} onPressOut={()=>{setPressed(false);motion.onPressOut();}} onPress={() => { if (Platform.OS === 'ios' || Platform.OS === 'android') void Haptics.selectionAsync().catch(() => {}); onPress(); }} style={[s.button, disabled && { opacity: 0.5 }]}><AppText>{label}</AppText><AppText>↗</AppText></Pressable></GlassSurface></Animated.View>;
 }
 export function Field(props: TextInputProps) {
   return <TextInput placeholderTextColor={t.color.muted} {...props} style={[s.field, props.style]} />;
@@ -87,7 +89,7 @@ export function GlassTabBar({ items, selected, onChange }: { items: readonly { k
   const indicator = useSlideIndicator(active * cell, t.motion.transition);
   return <GlassSurface floating><View style={s.tabRow} onLayout={e=>setWidth(e.nativeEvent.layout.width)}>
     {cell > 0 && <Animated.View pointerEvents="none" style={[s.tabIndicator, { width: cell }, indicator]}><GlassMaterial opaque floating={false}/></Animated.View>}
-    {items.map(item => <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: selected === item.key }} onPress={() => onChange(item.key)} style={s.tab}><AppText variant="title" center muted={selected !== item.key}>{item.symbol}</AppText><AppText variant="caption" center muted={selected !== item.key}>{item.label}</AppText></Pressable>)}
+    {items.map(item => <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: selected === item.key }} onPress={() => onChange(item.key)} style={s.tab}><TabGlyph name={item.key} selected={selected === item.key}/><AppText variant="caption" center muted={selected !== item.key}>{item.label}</AppText></Pressable>)}
   </View></GlassSurface>;
 }
 export function ComparisonStage({ children }: { children: ReactNode }) { return <Card style={{ alignItems: 'center' }}>{children}</Card>; }

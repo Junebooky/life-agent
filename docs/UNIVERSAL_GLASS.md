@@ -11,3 +11,5 @@ iOS native glass where supported; Android and web are first-class product target
 CI: install, TS, domain tests, export web and native JS; still need lockfile, doctor, Xcode/Gradle build and actual devices. Verify Android 12+ vs older versions, navigation, scroll, VoiceOver/TalkBack, large type, contrast, reduced motion and transparency. Check native sheet dismissal, keyboard, picker, widths and tab indicator. Target smooth 60 fps on mid-range Android, measure before adding shader/refraction.
 No production release. Roll back to 2614b362376206dcbbc7f1ebe28194a782ea0d7e if needed. Actual scene refraction, real assets, Skia/Rive/Remotion, native menus/navigation detail and 53 screen expansion remain future work. No AI claims.
 References: https://docs.expo.dev/versions/v56.0.0/sdk/blur-view/ ; https://docs.expo.dev/versions/v56.0.0/sdk/ui/universal/bottomsheet/ ; https://docs.expo.dev/versions/v56.0.0/sdk/ui/drop-in-replacements/picker/
+
+Follow-up: adaptive controls have animated specular press highlights (disabled with reduced motion/transparency) and consistent vector navigation icons. Native iOS controls continue to own their own interactions.
