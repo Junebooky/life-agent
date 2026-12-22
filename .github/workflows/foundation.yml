@@ -1,7 +1,7 @@
 name: Foundation checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/life-intelligence]
   push:
     branches: [feat/foundation, booky/custom-me-shared-first, feat/life-intelligence]
 permissions:
@@ -17,11 +17,19 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Domain tests
+      - name: Domain and API tests
         run: npm test
       - name: Type check
         run: npm run typecheck
       - name: Export web app
         run: npm run build
+      - name: Check shopping interactions on the web export
+        run: |
+          python -m pip install playwright==1.51.0
+          python scripts/qa/serve-web.py &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8756/ >/dev/null
+          python scripts/qa/purchase-comparison.py --chromium "$(command -v google-chrome)"
       - name: Export native JavaScript bundles (not native compilation)
         run: npm run build:native-js -w @life/mobile

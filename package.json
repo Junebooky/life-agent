@@ -10,7 +10,7 @@
     "start": "npm run start -w @life/mobile",
     "web": "npm run web -w @life/mobile",
     "typecheck": "npm run typecheck -w @life/mobile",
-    "test": "node --test packages/domain/*.test.mjs",
+    "test": "node --test packages/domain/*.test.mjs scripts/qa/health.test.mjs",
     "build": "npm run build -w @life/mobile"
   },
   "engines": {

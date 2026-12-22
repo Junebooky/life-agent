@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { AppText, Card, Row, SectionHeading, SegmentedControl } from '@life/design-system';
 import { DetailScreen } from '../src/DetailScreen';
+import { ServerStatus } from '../src/ServerStatus';
 import { useLifeSession } from '../src/LifeSession';
 
 const transparencyModes = [
@@ -20,6 +21,7 @@ export default function Settings() {
       </Card>
       <SectionHeading title="데이터"/>
       <Row title="Fit 데이터 저장 및 삭제" subtitle={fit.storageMessage} onPress={() => router.push('/fit-privacy')}/>
+      <ServerStatus/>
     </DetailScreen>
   );
 }
