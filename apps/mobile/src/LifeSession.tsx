@@ -24,7 +24,11 @@ function useSessionState(){
   removeLens:(id:number)=>setLensRecords(old=>old.filter(r=>r.id!==id)),
   saveMemory:(record:Omit<LifeMemory,'id'>,id?:number)=>{const key=id??next();setMemories(old=>[{...record,id:key},...old.filter(r=>r.id!==key)]);},
   removeMemory:(id:number)=>setMemories(old=>old.filter(r=>r.id!==id)),
-  purchases,savePurchase:(record:Omit<PurchaseRecord,'id'>)=>setPurchases(old=>[{...record,id:next()},...old]),removePurchase:(id:number)=>setPurchases(old=>old.filter(r=>r.id!==id)),captures,fitRule,setFitRule,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
+  purchases,savePurchase:(record:Omit<PurchaseRecord,'id'>)=>{
+   const id=next();
+   setPurchases(old=>[{...record,id},...old]);
+   return id;
+  },removePurchase:(id:number)=>setPurchases(old=>old.filter(r=>r.id!==id)),captures,fitRule,setFitRule,notes,decisions,referenceGarment,setReferenceGarment,fit,opaqueGlass,setOpaqueGlass,
   addCapture:(kind:Capture['kind'],content:string)=>{setCaptures(old=>[{id:next(),kind,content:content.trim()},...old]);},
   removeCapture:(id:number)=>setCaptures(old=>old.filter(x=>x.id!==id)),
   addNote:(text:string)=>{const v=text.trim();if(v)setNotes(old=>old.some(n=>n.text===v)?old:[{id:next(),text:v},...old]);},
