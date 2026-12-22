@@ -11,6 +11,7 @@ base_url = args.base_url.rstrip('/')
 
 
 def verify(page):
+    screen = page.get_by_role('main').last
     def button(label):
         return page.get_by_role('button', name=label, exact=True).last
 
@@ -39,26 +40,26 @@ def verify(page):
         slider.press('ArrowRight')
     expect(slider).to_have_value('20')
     save()
-    expect(page.get_by_text('B가 1회당 약 500원 더 저렴해요.', exact=True)).to_be_visible()
+    expect(screen.get_by_text('B가 1회당 약 500원 더 저렴해요.', exact=True)).to_be_visible()
     button('같은 횟수').click()
-    expect(page.get_by_text('A가 1회당 약 500원 더 저렴해요.', exact=True)).to_be_visible()
+    expect(screen.get_by_text('A가 1회당 약 500원 더 저렴해요.', exact=True)).to_be_visible()
     page.get_by_role('slider', name='두 상품의 예상 사용 횟수', exact=True).press('Home')
-    expect(page.get_by_text('A가 1회당 약 4,000원 더 저렴해요.', exact=True)).to_be_visible()
+    expect(screen.get_by_text('A가 1회당 약 4,000원 더 저렴해요.', exact=True)).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2')
     button('삭제: 테스트 상의').click()
     button('삭제 확인: 테스트 상의').click()
-    expect(page.get_by_text('한 번 쓸 때 얼마일까요?', exact=True)).to_have_count(0)
+    expect(screen.get_by_text('한 번 쓸 때 얼마일까요?', exact=True)).to_have_count(0)
     button('돌아가기').click()
     expect(button('내 판단 기록하기')).to_be_enabled()
     page.goto(base_url+'/settings')
     # An HTML fallback (even a 200) must never count as a healthy API.
     page.route('**/api/health', lambda route: route.fulfill(content_type='text/html', body='<html/>'))
     button('서버 연결 확인').click()
-    expect(page.get_by_text(re.compile('서버 응답을 확인할 수 없어요'))).to_be_visible()
+    expect(screen.get_by_text(re.compile('서버 응답을 확인할 수 없어요'))).to_be_visible()
     page.unroute('**/api/health')
     page.route('**/api/health', lambda route: route.fulfill(json={'service':'life-agent','comparison':True}))
     button('다시 확인').click()
-    expect(page.get_by_text('서버 연결과 예시 계산을 확인했어요.', exact=True)).to_be_visible()
+    expect(screen.get_by_text('서버 연결과 예시 계산을 확인했어요.', exact=True)).to_be_visible()
 
 
 with sync_playwright() as pw:
